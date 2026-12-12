@@ -1,0 +1,168 @@
+import { createReadStream } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { docx, job, pdf } from './fixtures.js';
+
+const email = 'admin@example.test';
+const password = 'KataSandi-Uji-2026';
+const pdfFile = { name: 'rina.pdf', mimeType: 'application/pdf', buffer: pdf() };
+const docxFile = { name: 'rina.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx() };
+
+async function login(page) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Kata sandi').fill(password);
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Model AI', exact: true })).toBeVisible();
+}
+
+async function addProvider(page, { name, protocol, model, apiKey, priority }) {
+  await page.getByLabel('Nama penyedia').fill(name);
+  await page.getByLabel('Protokol').selectOption(protocol);
+  await page.getByLabel('URL dasar API').fill('http://127.0.0.1:43620/v1');
+  await page.getByLabel('ID model').fill(model);
+  await page.getByLabel('Kunci API').fill(apiKey);
+  await page.getByLabel('Prioritas').fill(String(priority));
+  await page.getByRole('button', { name: 'Simpan model' }).click();
+  await expect(page.getByRole('button', { name: 'Edit ' + name })).toBeVisible();
+}
+
+test('CV PDF tanpa login, laporan kriteria, dan reset hasil', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByLabel('Gunakan AI')).toBeHidden();
+  await page.getByRole('button', { name: 'Analisis CV' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Pilih file CV terlebih dahulu.');
+  await expect(page.getByLabel('File CV')).toBeFocused();
+  await page.getByLabel('File CV').setInputFiles(pdfFile);
+  await expect(page.getByText('rina.pdf')).toBeVisible();
+  await page.getByRole('button', { name: 'Analisis CV' }).click();
+  await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeFocused();
+  await expect(page.locator('#score')).toHaveText('80');
+  await expect(page.getByText('Tambahkan ringkasan singkat', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Hapus file' }).click();
+  await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeHidden();
+});
+
+test('DOCX dicocokkan dengan lowongan melalui drag and drop pada ponsel', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Cocokkan lowongan' }).focus();
+  await page.keyboard.press('Space');
+  const transfer = await page.evaluateHandle(({ bytes, name, type }) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([Uint8Array.from(bytes)], name, { type }));
+    return transfer;
+  }, { bytes: [...docxFile.buffer], name: docxFile.name, type: docxFile.mimeType });
+  await page.locator('#drop').dispatchEvent('drop', { dataTransfer: transfer });
+  await page.getByRole('button', { name: 'Cocokkan CV' }).click();
+  await expect(page.getByRole('alert')).toContainText('minimal 30 karakter');
+  await page.getByLabel('Deskripsi lowongan').fill(job);
+  await page.getByRole('button', { name: 'Cocokkan CV' }).click();
+  await expect(page.getByRole('heading', { name: 'Skor kecocokan' })).toBeVisible();
+  await expect(page.locator('#score')).toHaveText('71');
+  await expect(page.getByText('power bi', { exact: true })).toBeVisible();
+  await expect(page.getByText('sql', { exact: true })).toBeVisible();
+  for (const viewport of [{ width: 375, height: 700 }, { width: 700, height: 375 }]) {
+    await page.setViewportSize(viewport);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test('deskripsi generik meminta pengguna melengkapi lowongan', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Cocokkan lowongan' }).check();
+  await page.getByLabel('File CV').setInputFiles(pdfFile);
+  await page.getByLabel('Deskripsi lowongan').fill('Kami mencari yang dapat dan mampu untuk posisi ini.');
+  await page.getByRole('button', { name: 'Cocokkan CV' }).click();
+  await expect(page.locator('#score')).toHaveText('1');
+  await expect(page.getByText('Lengkapi deskripsi lowongan', { exact: true })).toBeVisible();
+});
+
+test('format DOC lama diproses, dan input invalid ditolak server', async ({ request }) => {
+  const doc = await request.post('/api/analyze', { multipart: { mode: 'review', cv: createReadStream(new URL('./fixtures/sample.doc', import.meta.url)) } });
+  expect(doc.status()).toBe(200);
+  expect((await doc.json()).checks.find(check => check.label === 'Pengalaman').met).toBe(true);
+
+  const invalid = [
+    [{ mode: 'review' }, 400],
+    [{ mode: 'invalid', cv: pdfFile }, 400],
+    [{ mode: 'match', cv: pdfFile, job: 'Singkat' }, 400],
+    [{ mode: 'match', cv: pdfFile, job: 'x'.repeat(3001) }, 400],
+    [{ mode: 'review', cv: { ...pdfFile, name: 'rina.exe' } }, 422],
+    [{ mode: 'review', cv: { ...pdfFile, buffer: Buffer.from('bukan PDF') } }, 422],
+    [{ mode: 'review', cv: { ...pdfFile, buffer: pdf([]) } }, 422],
+    [{ mode: 'review', cv: { ...pdfFile, buffer: Buffer.alloc(5 * 1024 * 1024 + 1) } }, 400]
+  ];
+  for (const [multipart, expected] of invalid) {
+    const response = await request.post('/api/analyze', { multipart });
+    expect(response.status()).toBe(expected);
+    expect((await response.json()).error).toBeTruthy();
+  }
+});
+
+test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ page, request }) => {
+  expect((await request.get('/api/admin/providers')).status()).toBe(401);
+  expect((await request.post('/api/admin/providers', { data: {} })).status()).toBe(401);
+  expect((await request.put('/api/admin/providers/1', { data: {} })).status()).toBe(401);
+  expect((await request.delete('/api/admin/providers/1')).status()).toBe(401);
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Masuk admin' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Daftar model' })).toBeHidden();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Kata sandi').fill('salah');
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Email atau kata sandi salah.');
+  await login(page);
+  const primary = { name: 'Provider utama', protocol: 'openai', model: 'offline', apiKey: 'test-openai-key', priority: 1 };
+  const backup = { name: 'Provider cadangan', protocol: 'anthropic', model: 'healthy', apiKey: 'test-anthropic-key', priority: 2 };
+  await addProvider(page, primary);
+  await addProvider(page, backup);
+  const providers = await (await page.request.get('/api/admin/providers')).json();
+  expect(providers.providers.map(config => config.priority)).toEqual([1, 2]);
+  expect(JSON.stringify(providers)).not.toContain('test-openai-key');
+  expect(JSON.stringify(providers)).not.toContain('key_cipher');
+  expect((await page.request.post('/api/admin/providers', {
+    headers: { 'Sec-Fetch-Site': 'cross-site' }, data: primary
+  })).status()).toBe(403);
+
+  const publicPage = await page.context().newPage();
+  await publicPage.goto('/');
+  await publicPage.getByLabel('File CV').setInputFiles(pdfFile);
+  await publicPage.getByLabel('Gunakan AI').check();
+  await publicPage.getByRole('button', { name: 'Analisis CV' }).click();
+  await expect(publicPage.getByText('Analisis dari Anthropic.')).toBeVisible();
+  await expect(publicPage.locator('#score')).toHaveText('85');
+  await expect(publicPage.getByText('Rincikan proyek')).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit Provider utama' }).click();
+  await expect(page.getByLabel('Kunci API')).toHaveValue('');
+  await page.getByLabel('ID model').fill('healthy');
+  await page.getByRole('button', { name: 'Simpan model' }).click();
+  await expect(page.getByRole('status')).toHaveText('Model tersimpan.');
+  await publicPage.getByRole('radio', { name: 'Cocokkan lowongan' }).check();
+  await publicPage.getByLabel('Deskripsi lowongan').fill(job);
+  await publicPage.getByRole('button', { name: 'Cocokkan CV' }).click();
+  await expect(publicPage.getByText('Analisis dari OpenAI.')).toBeVisible();
+  await expect(publicPage.locator('#score')).toHaveText('81');
+
+  await page.getByRole('button', { name: 'Edit Provider utama' }).click();
+  await page.getByLabel('ID model').fill('invalid');
+  await page.getByRole('button', { name: 'Simpan model' }).click();
+  await expect(page.getByRole('status')).toHaveText('Model tersimpan.');
+  await page.getByRole('button', { name: 'Edit Provider cadangan' }).click();
+  await page.getByLabel('Aktif', { exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Simpan model' }).click();
+  await expect(page.getByRole('status')).toHaveText('Model tersimpan.');
+  await publicPage.getByRole('button', { name: 'Cocokkan CV' }).click();
+  await expect(publicPage.getByText('AI sedang tidak tersedia.', { exact: false })).toBeVisible();
+  await expect(publicPage.locator('#score')).toHaveText('71');
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Hapus Provider utama' }).click();
+  await expect(page.getByRole('button', { name: 'Edit Provider utama' })).toHaveCount(0);
+  await publicPage.reload();
+  await expect(publicPage.getByLabel('Gunakan AI')).toBeHidden();
+  await page.getByRole('button', { name: 'Keluar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Masuk admin' })).toBeVisible();
+  expect((await page.request.get('/api/admin/session')).status()).toBe(401);
+});

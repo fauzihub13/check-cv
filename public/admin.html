@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · Telaah CV</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Telaah CV</a>
+      <a class="text-link" href="/">Kembali ke cek CV</a>
+    </div>
+  </header>
+  <main class="shell admin-main">
+    <p id="admin-alert" class="error" role="alert" hidden></p>
+    <p id="admin-status" class="notice" role="status">Memeriksa sesi admin…</p>
+    <section class="panel login" id="login" hidden>
+      <h1>Masuk admin</h1>
+      <form id="login-form">
+        <label class="field-label" for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        <label class="field-label" for="password">Kata sandi</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+        <button class="primary" type="submit">Masuk</button>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="dashboard-heading">
+        <div><h1>Model AI</h1><p id="account"></p></div>
+        <button class="secondary" type="button" id="logout">Keluar</button>
+      </div>
+      <p class="dashboard-copy">Model aktif dicoba dari angka prioritas terkecil. Jika semua model gagal, analisis memakai aturan dasar.</p>
+      <p class="notice" id="key-notice" hidden>Atur PROVIDER_ENCRYPTION_KEY di server untuk menyimpan model dan mengaktifkan AI.</p>
+      <div class="admin-grid">
+        <section class="panel" aria-labelledby="models-title">
+          <h2 id="models-title">Daftar model</h2>
+          <p id="empty" hidden>Belum ada model tersimpan.</p>
+          <ul class="models" id="models"></ul>
+        </section>
+        <section class="panel" aria-labelledby="edit-title">
+          <h2 id="edit-title">Tambah model</h2>
+          <form id="model-form">
+            <fieldset id="model-fields">
+              <label class="field-label" for="provider-name">Nama penyedia</label>
+              <input id="provider-name" name="name" maxlength="80" required>
+              <label class="field-label" for="protocol">Protokol</label>
+              <select id="protocol" name="protocol"><option value="openai">OpenAI compatible</option><option value="anthropic">Anthropic compatible</option></select>
+              <label class="field-label" for="base-url">URL dasar API</label>
+              <p class="field-help" id="base-help">Contoh https://api.openai.com/v1</p>
+              <input id="base-url" name="baseUrl" type="url" maxlength="500" aria-describedby="base-help" required>
+              <label class="field-label" for="model-id">ID model</label>
+              <input id="model-id" name="model" maxlength="160" required>
+              <label class="field-label" for="api-key">Kunci API</label>
+              <input id="api-key" name="apiKey" type="password" maxlength="2048" autocomplete="new-password" aria-describedby="key-help" required>
+              <p class="field-help" id="key-help">Kunci disimpan dalam bentuk terenkripsi.</p>
+              <label class="field-label" for="priority">Prioritas</label>
+              <input id="priority" name="priority" type="number" min="1" max="999" value="10" required>
+              <label class="check-label"><input id="enabled" name="enabled" type="checkbox" checked>Aktif</label>
+              <div class="actions">
+                <button class="primary" type="submit">Simpan model</button>
+                <button class="secondary" type="button" id="cancel-edit" hidden>Batal</button>
+              </div>
+            </fieldset>
+          </form>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
