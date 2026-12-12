@@ -1,4 +1,5 @@
 import { element, message, request } from './client.js';
+import './signal.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('review-form');
@@ -13,6 +14,8 @@ const modeGroup = form.querySelector('fieldset');
 let selectedFile;
 let busy = false;
 const format = new Intl.NumberFormat('id-ID');
+
+$('privacy-open').addEventListener('click', () => $('privacy-dialog').showModal());
 
 function clearResult() {
   result.hidden = true;
@@ -32,6 +35,7 @@ function select(file) {
   }
   fileInput.value = '';
   $('selected').hidden = !selectedFile;
+  drop.querySelector('.pick').textContent = selectedFile ? 'Ganti file CV' : 'Pilih file CV';
   $('filename').textContent = selectedFile?.name ?? '';
 }
 
@@ -74,6 +78,9 @@ ai.addEventListener('change', clearResult);
 
 function setBusy(value) {
   busy = value;
+  form.setAttribute('aria-busy', String(value));
+  $('runtime-label').textContent = value ? 'Memproses CV' : 'Runtime inference';
+  $('runtime-label').lang = value ? 'id' : 'en';
   for (const control of [modeGroup, fileInput, submit, $('remove'), ai]) control.disabled = value;
   job.disabled = value || form.elements.mode.value !== 'match';
   submit.textContent = value ? 'Sedang menganalisis…' : job.disabled ? 'Analisis CV' : 'Cocokkan CV';
@@ -108,7 +115,8 @@ function render(data) {
     const list = element('ul', '', 'criteria');
     for (const check of data.checks) {
       const row = element('li');
-      row.append(element('span', check.label), element('span', check.met ? 'Terpenuhi' : 'Perlu ditinjau', check.met ? 'met' : 'unmet'));
+      row.append(element('span', check.label), element('span', check.met ? 'Terpenuhi' : 'Perlu ditinjau', check.met ? 'met' : 'unmet'),
+        element('span', (check.met ? check.weight : 0) + ' / ' + check.weight, 'points'));
       list.append(row);
     }
     details.append(element('h3', 'Rincian kualitas'), list);
@@ -122,7 +130,8 @@ function render(data) {
   }));
   $('no-recommendations').hidden = Boolean(data.improvements.length);
   result.hidden = false;
-  $('result-title').focus();
+  $('result-title').focus({ preventScroll: true });
+  result.scrollIntoView({ block: 'start' });
 }
 
 form.addEventListener('submit', async event => {

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Periksa struktur CV dan cari tahu seberapa relevan CV Anda dengan lowongan yang dituju.">
   <title>Telaah CV · Cek CV sebelum melamar</title>
+  <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -13,81 +14,117 @@
   <header class="site-header">
     <div class="shell header-row">
       <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Telaah CV</a>
-      <a class="text-link header-link" href="#cara-skor">Cara skoring</a>
+      <nav aria-label="Panduan">
+        <a class="text-link" href="#cara-skor">Cara penilaian
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </a>
+        <button type="button" class="text-link" id="privacy-open" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+          Privasi data
+        </button>
+      </nav>
     </div>
   </header>
 
   <main class="shell workspace" id="main">
-    <section class="intro" aria-labelledby="title">
-      <h1 id="title">Cek CV<br><em>sebelum melamar.</em></h1>
-      <p class="lead">Ketahui bagian yang perlu diperbaiki dan seberapa relevan CV Anda dengan lowongan yang dituju.</p>
-    </section>
-
-    <div class="tool-column">
-      <section class="panel" aria-labelledby="tool-title">
-        <h2 id="tool-title">Analisis CV</h2>
+    <div class="workspace-stage">
+      <canvas id="signal" aria-hidden="true"></canvas>
+      <section class="intro" aria-labelledby="title">
+        <div class="runtime">
+          <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span id="runtime-label" lang="en">Runtime inference</span>
+        </div>
+        <h1 id="title">Cek CV sebelum melamar<span>.</span></h1>
+        <p class="lead">Dapatkan skor 1–100 dan saran perbaikan untuk CV Anda, atau cek kecocokannya dengan lowongan yang dituju.</p>
+      </section>
+      <section class="panel analyzer" aria-label="Analisis CV">
         <form id="review-form" novalidate>
           <fieldset class="mode-group" aria-label="Jenis analisis">
-            <label class="mode"><input type="radio" name="mode" value="review" checked><span>Cek kualitas CV</span></label>
-            <label class="mode"><input type="radio" name="mode" value="match"><span>Cocokkan lowongan</span></label>
-          </fieldset>
-          <label class="field-label" for="cv">File CV</label>
-          <p class="field-help" id="file-help">PDF, DOC, atau DOCX · Maks. 5 MB</p>
-          <div class="drop" id="drop">
-            <span class="document-icon" aria-hidden="true"></span>
-            <label class="pick" for="cv">
-              <input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx" aria-describedby="file-help">
-              <span>Pilih file CV</span>
+            <label class="mode">
+              <input type="radio" name="mode" value="review" checked>
+              <span>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2.75h8l5 5V20a1.25 1.25 0 0 1-1.25 1.25H6A1.25 1.25 0 0 1 4.75 20V4A1.25 1.25 0 0 1 6 2.75ZM14 3v5h5"/><path d="m8.5 14.5 2.25 2.25L15.5 12"/></svg>
+                Cek kualitas CV
+              </span>
             </label>
-            <span class="drop-hint">atau seret file ke sini</span>
+            <label class="mode">
+              <input type="radio" name="mode" value="match">
+              <span>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13.5" rx="2"/><path d="M8 7V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v2M2.5 11q9.5 5 19 0M12 12v3"/></svg>
+                Cocokkan lowongan
+              </span>
+            </label>
+          </fieldset>
+          <div class="form-body">
+            <label class="drop" id="drop" for="cv">
+              <input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx" aria-label="File CV" aria-describedby="file-help">
+              <span class="papers" aria-hidden="true">
+                <span class="resume"><i></i></span>
+                <span class="upload">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M12 18V5m-6 6 6-6 6 6"/></svg>
+                </span>
+              </span>
+              <span class="drop-title"><span class="drag-label">Seret CV ke sini atau </span><span class="pick">Pilih file CV</span></span>
+              <span id="file-help">PDF, DOC, atau DOCX · Maks. 5 MB</span>
+            </label>
+            <div class="selected" id="selected" hidden>
+              <span id="filename"></span><button type="button" class="plain-button" id="remove">Hapus file</button>
+            </div>
+            <div class="job-field" id="job-field" hidden>
+              <label class="field-label" for="job">Deskripsi lowongan</label>
+              <p class="field-help" id="job-help">Tempel tanggung jawab dan kualifikasi dari lowongan.</p>
+              <textarea id="job" name="job" rows="5" maxlength="3000" aria-describedby="job-help job-count" disabled></textarea>
+              <span class="count" id="job-count">0 / 3.000</span>
+            </div>
+            <label id="ai-field" class="check-label" hidden>
+              <input id="ai" type="checkbox">
+              <span>Gunakan AI <small>Teks CV dan lowongan akan dikirim ke penyedia AI yang dikonfigurasi.</small></span>
+            </label>
+            <p id="form-error" role="alert" class="error" hidden></p>
+            <button class="primary submit" type="submit" id="analyze">Analisis CV</button>
+            <span id="busy-message" role="status" class="sr-only"></span>
           </div>
-          <div class="selected" id="selected" hidden>
-            <span id="filename"></span><button type="button" class="plain-button" id="remove">Hapus file</button>
-          </div>
-          <div class="job-field" id="job-field" hidden>
-            <label class="field-label" for="job">Deskripsi lowongan</label>
-            <p class="field-help" id="job-help">Tempel tanggung jawab dan kualifikasi dari lowongan.</p>
-            <textarea id="job" name="job" rows="5" maxlength="3000" aria-describedby="job-help job-count" disabled></textarea>
-            <span class="count" id="job-count">0 / 3.000</span>
-          </div>
-          <label id="ai-field" class="check-label" hidden><input id="ai" type="checkbox"><span>Gunakan AI <small>Teks CV dan lowongan akan dikirim ke penyedia AI yang dikonfigurasi.</small></span></label>
-          <p id="form-error" role="alert" class="error" hidden></p>
-          <button class="primary submit" type="submit" id="analyze">Analisis CV</button>
-          <p class="privacy">Tanpa akun. File diproses tanpa disimpan di aplikasi.</p>
-          <span id="busy-message" role="status" class="sr-only"></span>
         </form>
       </section>
-
-      <section class="panel result" id="result" aria-labelledby="result-title" hidden>
-        <h2 id="result-title" tabindex="-1"></h2>
-        <div class="score-row">
-          <p class="score"><strong id="score"></strong><span> / 100</span></p>
-          <p id="source" class="source"></p>
-        </div>
-        <meter id="score-meter" min="0" max="100" aria-label="Skor analisis"></meter>
-        <p id="summary"></p>
-        <p id="fallback" class="notice" hidden>AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.</p>
-        <div id="details"></div>
-        <div class="improvements">
-          <h3>Saran perbaikan</h3>
-          <ol id="recommendations"></ol>
-          <p id="no-recommendations" hidden>Semua kriteria dasar yang diperiksa sudah terpenuhi.</p>
-        </div>
-      </section>
+      <p class="privacy">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2.5 4 6v5c0 5 3 8 8 10.5C17 19 20 16 20 11V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        Tanpa login. Aplikasi tidak menyimpan file CV Anda.
+      </p>
     </div>
+    <section class="panel result" id="result" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" tabindex="-1"></h2>
+      <div class="score-row">
+        <p class="score"><strong id="score"></strong><span> / 100</span></p>
+        <p id="source" class="source"></p>
+      </div>
+      <meter id="score-meter" min="0" max="100" aria-label="Skor analisis"></meter>
+      <p id="summary"></p>
+      <p id="fallback" class="notice" hidden>AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.</p>
+      <div id="details"></div>
+      <div class="improvements">
+        <h3>Saran perbaikan</h3>
+        <ol id="recommendations"></ol>
+        <p id="no-recommendations" hidden>Semua kriteria dasar yang diperiksa sudah terpenuhi.</p>
+      </div>
+    </section>
     <section class="method" id="cara-skor" aria-labelledby="method-title">
-      <h2 id="method-title">Cara skoring</h2>
+      <h2 id="method-title">Cara penilaian</h2>
       <dl>
-        <div><dt>Cek kualitas CV</dt><dd>Menilai kelengkapan bagian CV, panjang isi, dan pencapaian terukur.</dd></div>
-        <div><dt>Cocokkan lowongan</dt><dd>Mengukur cakupan kata kunci lowongan yang ditemukan dalam CV.</dd></div>
+        <div><dt>Kualitas CV</dt><dd>Tujuh kriteria membentuk skor Anda. Pengalaman atau proyek berbobot paling besar, yaitu 25 dari 100 poin.</dd></div>
+        <div><dt>Kecocokan lowongan</dt><dd>Skor mengikuti persentase kata kunci lowongan yang muncul di CV. Anda bisa melihat istilah yang sudah dan belum tercantum.</dd></div>
+        <div id="ai-method" hidden><dt>Analisis dengan AI</dt><dd>Jika Anda memilih AI, penilaian AI menyumbang 60% skor dan aturan dasar menyumbang 40%. Saat AI terkendala, skor mengikuti aturan dasar.</dd></div>
       </dl>
-      <p id="ai-method" hidden>Jika AI aktif, skor menggabungkan 40% penilaian berbasis aturan dan 60% penilaian AI.</p>
-      <p>Skor 1–100 membantu Anda menentukan revisi sebelum melamar.</p>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="shell footer-row"><span>Telaah CV</span><a class="text-link" href="/admin">Akses admin</a></div>
   </footer>
+  <dialog id="privacy-dialog" aria-labelledby="privacy-title" class="panel">
+    <h2 id="privacy-title">Privasi data</h2>
+    <p>Server membaca teks CV untuk menghitung skor dan menyusun saran. Aplikasi tidak menyimpan file CV, deskripsi lowongan, atau laporan Anda.</p>
+    <p>Jika Anda memilih analisis AI, aplikasi mengirim teks CV dan deskripsi lowongan ke penyedia AI. Saat satu penyedia gagal, aplikasi dapat mencoba penyedia lain.</p>
+    <form method="dialog"><button class="secondary">Tutup</button></form>
+  </dialog>
 </body>
 </html>
