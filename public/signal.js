@@ -1,30 +1,33 @@
 const canvas = document.getElementById('signal');
 const context = canvas.getContext('2d');
 
-// Draw one continuous field behind the upload form, fading toward the text.
+// Fixed seed keeps the same tiles in place when the form changes height.
 function drawSignal() {
   const { clientWidth: width, clientHeight: height } = canvas;
-  if (!width || !height) return;
+  if (!context || !width || !height) return;
   const scale = Math.min(window.devicePixelRatio, 2);
   canvas.width = width * scale;
   canvas.height = height * scale;
   context.scale(scale, scale);
-  context.fillStyle = '#f15f57';
+  context.fillStyle = getComputedStyle(canvas).color;
 
-  const columns = Math.ceil(width / 7);
-  const rows = Math.min(40, Math.round(height / 10));
-  for (let col = 0; col <= columns; col++) {
-    const x = col / columns;
-    const edge = Math.abs(2 * x - 1);
-    if (edge < 0.35) continue;
-    for (let row = 0; row <= rows; row++) {
-      const depth = row / rows;
-      const phase = x * 15 + depth * 2.1;
-      const y = 0.48 + (depth - 0.5) * 0.49 + Math.sin(phase) * 0.20 + Math.sin(x * 24 - depth) * 0.08;
-      context.globalAlpha = Math.min(1, (edge - 0.35) * 2.5) * (0.14 + Math.sin(depth * Math.PI) * 0.56);
-      context.beginPath();
-      context.arc(x * width, y * height, 0.75 + depth * 0.4, 0, 2 * Math.PI);
-      context.fill();
+  const compact = width < 660;
+  const step = compact ? 9 : 18;
+  const reach = width * (compact ? 0.2 : 0.27);
+  const center = compact ? 108 : 414;
+  for (let x = 0; x < reach; x += step) {
+    const fade = (1 - x / reach) ** 1.5;
+    for (let y = 0; y < height; y += step) {
+      const diagonal = (y + x - center) / step;
+      const distance = Math.min(Math.abs(diagonal), Math.abs(diagonal - 8), Math.abs(diagonal + 8));
+      const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const density = Math.max(0, 1 - distance / 4) * (seed - Math.floor(seed));
+      if (density < 0.15) continue;
+      const size = density > 0.32 ? step - 2 : step / 3;
+      const inset = (step - size) / 2;
+      context.globalAlpha = fade * density * density * 0.85;
+      context.fillRect(x + inset, y + inset, size, size);
+      context.fillRect(width - x - step + inset, y + inset, size, size);
     }
   }
 }

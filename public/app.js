@@ -17,6 +17,15 @@ const format = new Intl.NumberFormat('id-ID');
 
 $('privacy-open').addEventListener('click', () => $('privacy-dialog').showModal());
 
+const examples = document.querySelector('.example-picker');
+function showExample() {
+  const mode = examples.querySelector('input:checked').value;
+  $('sample-review').hidden = mode !== 'review';
+  $('sample-match').hidden = mode !== 'match';
+}
+examples.addEventListener('change', showExample);
+showExample();
+
 function clearResult() {
   result.hidden = true;
   message(error);
@@ -79,8 +88,6 @@ ai.addEventListener('change', clearResult);
 function setBusy(value) {
   busy = value;
   form.setAttribute('aria-busy', String(value));
-  $('runtime-label').textContent = value ? 'Memproses CV' : 'Runtime inference';
-  $('runtime-label').lang = value ? 'id' : 'en';
   for (const control of [modeGroup, fileInput, submit, $('remove'), ai]) control.disabled = value;
   job.disabled = value || form.elements.mode.value !== 'match';
   submit.textContent = value ? 'Sedang menganalisis…' : job.disabled ? 'Analisis CV' : 'Cocokkan CV';

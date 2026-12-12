@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { docx, job, pdf } from './fixtures.js';
+import { docx, job, lines, pdf } from './fixtures.js';
+import { analyze } from '../src/analysis.js';
 
 const email = 'admin@example.test';
 const password = 'KataSandi-Uji-2026';
@@ -25,6 +26,38 @@ async function addProvider(page, { name, protocol, model, apiKey, priority }) {
   await expect(page.getByRole('button', { name: 'Edit ' + name })).toBeVisible();
 }
 
+test('contoh laporan mengikuti aturan skor dan FAQ bisa dibuka lewat keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Cara penilaian' }).click();
+  const cv = lines.join('\n');
+  const quality = analyze(cv, 'review');
+  const review = page.locator('#sample-review');
+  await expect(review.locator('.score strong')).toHaveText(String(quality.score));
+  await expect(review.locator('tbody td')).toHaveText(
+    quality.checks.map(check => (check.met ? check.weight : 0) + ' / ' + check.weight)
+  );
+
+  await page.getByRole('radio', { name: 'Kualitas CV', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  const match = page.locator('#sample-match');
+  await expect(review).toBeHidden();
+  await expect(match.locator('blockquote')).toHaveText(job);
+  const comparison = analyze(cv, 'match', job);
+  await expect(match.locator('.score strong')).toHaveText(String(comparison.score));
+  await expect(match.locator('.chips li')).toHaveText([...comparison.matched, ...comparison.missing], { ignoreCase: true });
+  await expect(page.getByRole('radio', { name: 'Cek kualitas CV' })).toBeChecked();
+
+  await page.getByRole('link', { name: 'FAQ' }).click();
+  const question = page.locator('#faq details').first();
+  await question.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(question.locator('p')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.keyboard.press('Space');
+  await expect(question.locator('p')).toBeHidden();
+});
+
 test('CV PDF tanpa login, laporan kriteria, dan reset hasil', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByLabel('Gunakan AI')).toBeHidden();
@@ -36,7 +69,7 @@ test('CV PDF tanpa login, laporan kriteria, dan reset hasil', async ({ page }) =
   await page.getByRole('button', { name: 'Analisis CV' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeFocused();
   await expect(page.locator('#score')).toHaveText('80');
-  await expect(page.getByText('Tambahkan ringkasan singkat', { exact: false })).toBeVisible();
+  await expect(page.locator('#recommendations').getByText('Tambahkan ringkasan singkat', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Hapus file' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeHidden();
 });
@@ -59,8 +92,8 @@ test('DOCX dicocokkan dengan lowongan melalui drag and drop pada ponsel', async 
   await page.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kecocokan' })).toBeVisible();
   await expect(page.locator('#score')).toHaveText('71');
-  await expect(page.getByText('power bi', { exact: true })).toBeVisible();
-  await expect(page.getByText('sql', { exact: true })).toBeVisible();
+  await expect(page.locator('#details').getByText('power bi', { exact: true })).toBeVisible();
+  await expect(page.locator('#details').getByText('sql', { exact: true })).toBeVisible();
   for (const viewport of [{ width: 375, height: 700 }, { width: 700, height: 375 }]) {
     await page.setViewportSize(viewport);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -3,8 +3,9 @@ version: alpha
 name: Periksa CV
 description: A light design system for CV reviews and job matching on periksa.cv.
 colors:
-  primary: "#f15f57"
-  primary-60: "#eb1f1480"
+  primary: "#087a46"
+  primary-60: "#087a4699"
+  primary-hover: "#055e35"
   secondary: "#f4f4f5"
   tertiary: "#e0e2eb"
   neutral: "#f9fafb"
@@ -13,7 +14,7 @@ colors:
   text: "#61677a"
   border: "#e5e7eb"
   muted-border: "#dfe3ea"
-  error: "#eb1f14"
+  error: "#b31645"
 typography:
   headline-display:
     fontFamily: Geist
@@ -105,7 +106,7 @@ components:
     padding: 10px 20px
     height: 48px
   button-primary-hover:
-    backgroundColor: "{colors.error}"
+    backgroundColor: "{colors.primary-hover}"
     textColor: "{colors.surface}"
     rounded: "{rounded.md}"
   button-secondary:
@@ -145,7 +146,7 @@ components:
 Periksa CV helps job seekers review a CV and compare it with a job description. Large type, a subtle grid, and restrained color keep the focus on the upload form, the score, and the suggested improvements.
 
 ## Colors
-- **Primary (#f15f57):** A warm coral-red for the brand mark and primary actions like “Analisis CV” and “Cocokkan CV”.
+- **Primary (#087a46):** Emerald green highlights the brand mark, active controls, and primary actions like “Analisis CV” and “Cocokkan CV”. Buttons darken to #055e35 on hover.
 - **Secondary (#f4f4f5):** A soft neutral gray used for secondary button fills and subtle UI surfaces. It supports contrast while keeping the interface calm.
 - **Tertiary (#e0e2eb):** A light border gray used for dividers, button outlines, and low-emphasis separation. It helps structure the layout without adding visual weight.
 - **Neutral (#f9fafb):** The main page background, an airy near-white that preserves the spacious, premium feel.
@@ -154,7 +155,7 @@ Periksa CV helps job seekers review a CV and compare it with a job description. 
 - **Text (#61677a):** A muted slate tone for body copy and supporting content. It softens the hierarchy beneath the headlines.
 - **Border (#e5e7eb):** The default divider and card border color, used for grids and containers.
 - **Muted-border (#dfe3ea):** A slightly cooler, quieter border tone for subtle separations and form fields.
-- **Error (#eb1f14):** A vivid red derived from the brand accent family, suitable for hover states, alerts, or destructive feedback.
+- **Error (#b31645):** Deep rose draws attention to validation errors and criteria that need review.
 
 ## Typography
 Geist is the core type family throughout the interface, with a clean geometric structure and modern corporate tone. Headlines use medium weight to feel authoritative without becoming heavy, and the large display scale creates a strong landing-page hierarchy.
@@ -168,7 +169,7 @@ The layout is built around a centered, fixed-max-width marketing container with 
 
 Spacing follows a restrained rhythm: 10px, 18px, 28px, 40px, and 80px form the main ladder, with 96px used for full section separation. Cards, logo grids, and button groups use compact internal padding so the page can feel dense enough to communicate substance while still reading as spacious.
 
-Grid and divider usage are highly structured, especially in the trust/logo area, where thin borders and equal columns create order and credibility. Navigation spacing is even and horizontal, with the CTA intentionally isolated at the far right for prominence.
+Thin grid lines frame the hero. Mirrored diagonal bands of emerald tiles fade toward the center to keep the headline and upload form easy to read.
 
 ## Elevation & Depth
 The system is mostly flat, relying on contrast, borders, and whitespace instead of heavy layering. Depth is introduced sparingly through subtle shadows on interactive elements, especially buttons, so the interface feels polished without becoming glossy.
@@ -181,7 +182,7 @@ The shape language is modest and friendly, with 6px corners as the default inter
 Overall, the system favors practical roundedness over decorative curves. The result is sharp enough for enterprise credibility, but softened just enough to feel current.
 
 ## Components
-Buttons are the most expressive component in the system. `button-primary` uses the coral red fill, white text, 6px rounding, and compact 10px 20px padding with a 48px height. It should remain the dominant CTA style. `button-secondary` uses the pale neutral fill with dark text and the same sizing, serving as the supporting action. `button-tertiary` is text-only and should be reserved for low-emphasis actions, inline links, or navigation-like affordances. Hover states should stay subtle; if anything intensifies, it should be color or border tone rather than motion-heavy effects.
+`button-primary` uses an emerald fill, white text, 6px rounding, and compact 10px 20px padding with a 48px height. `button-secondary` uses a pale neutral fill with dark text and the same sizing. Reserve text-only `button-tertiary` for low-emphasis actions, inline links, and navigation.
 
 Cards should use the `card` treatment: light background, 1px border, 16px padding, and minimal shadow. They are meant for trust logos, content previews, and modular information blocks, not for dramatic elevation. Keep card internals clean and aligned, with strong use of whitespace.
 
@@ -191,10 +192,10 @@ Chips and small tags should be understated, using the neutral background, muted 
 
 ## Do's and Don'ts
 - Do keep the interface bright, airy, and highly legible.
-- Do use the coral primary color only for key actions and attention points.
+- Do reserve saturated emerald for key actions and attention points.
 - Do maintain large headline sizes and strong hierarchy on landing sections.
 - Do use subtle borders and restrained shadows instead of heavy depth effects.
-- Don't introduce saturated secondary brand colors that compete with the primary red.
+- Don't introduce saturated secondary brand colors that compete with emerald.
 - Don't make buttons overly pill-shaped or overly tall; keep them compact and efficient.
 - Don't crowd sections with dense spacing or narrow line lengths.
 - Don't replace the Geist voice with decorative, high-contrast serif styling.

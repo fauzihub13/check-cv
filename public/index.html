@@ -19,9 +19,10 @@
         <a class="text-link" href="#cara-skor">Cara penilaian
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </a>
+        <a class="text-link" href="#faq">FAQ</a>
         <button type="button" class="text-link" id="privacy-open" aria-haspopup="dialog">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
-          Privasi data
+          <span>Privasi<span class="privacy-extra"> data</span></span>
         </button>
       </nav>
     </div>
@@ -31,10 +32,6 @@
     <div class="workspace-stage">
       <canvas id="signal" aria-hidden="true"></canvas>
       <section class="intro" aria-labelledby="title">
-        <div class="runtime">
-          <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span id="runtime-label" lang="en">Runtime inference</span>
-        </div>
         <h1 id="title">Cek CV sebelum melamar<span>.</span></h1>
         <p class="lead">Dapatkan skor 1–100 dan saran perbaikan untuk CV Anda, atau cek kecocokannya dengan lowongan yang dituju.</p>
       </section>
@@ -109,12 +106,107 @@
       </div>
     </section>
     <section class="method" id="cara-skor" aria-labelledby="method-title">
-      <h2 id="method-title">Cara penilaian</h2>
-      <dl>
-        <div><dt>Kualitas CV</dt><dd>Tujuh kriteria membentuk skor Anda. Pengalaman atau proyek berbobot paling besar, yaitu 25 dari 100 poin.</dd></div>
-        <div><dt>Kecocokan lowongan</dt><dd>Skor mengikuti persentase kata kunci lowongan yang muncul di CV. Anda bisa melihat istilah yang sudah dan belum tercantum.</dd></div>
-        <div id="ai-method" hidden><dt>Analisis dengan AI</dt><dd>Jika Anda memilih AI, penilaian AI menyumbang 60% skor dan aturan dasar menyumbang 40%. Saat AI terkendala, skor mengikuti aturan dasar.</dd></div>
-      </dl>
+      <div class="guide-header">
+        <h2 id="method-title">Cara penilaian</h2>
+        <p>Unggah CV untuk memeriksa isinya. Tambahkan deskripsi lowongan untuk menilai kecocokan. Bandingkan kedua hasilnya lewat contoh berikut.</p>
+        <fieldset class="example-picker">
+          <legend class="sr-only">Pilih contoh laporan</legend>
+          <label><input type="radio" name="example" value="review" aria-controls="sample-review" checked><span>Kualitas CV</span></label>
+          <label><input type="radio" name="example" value="match" aria-controls="sample-match"><span>Kecocokan lowongan</span></label>
+        </fieldset>
+      </div>
+      <div class="example" id="sample-review">
+        <div class="explanation">
+          <h3>Apa yang diperiksa?</h3>
+          <p>Periksa CV membaca teks dokumen untuk mencari alamat email, empat judul bagian, dan angka yang menunjukkan hasil kerja. Panjang teks juga ikut dinilai. Setiap kriteria yang terpenuhi mendapat poin penuh sesuai bobotnya. Skor minimum adalah 1.</p>
+          <h3>Apa yang perlu diperbaiki?</h3>
+          <p>CV contoh mencantumkan peningkatan efisiensi sebesar 25%. Skornya berkurang 20 poin karena ringkasan belum ada dan panjang isi kurang dari 100 kata.</p>
+          <p>Mulai dengan ringkasan dua kalimat. Di bagian pengalaman, jelaskan siapa yang menggunakan laporan tersebut dan bagaimana Anda mengukur peningkatan efisiensi.</p>
+          <h4>Contoh ringkasan</h4>
+          <blockquote>Lulusan Statistika yang membuat dasbor dengan SQL dan Tableau. Melalui otomatisasi data, saya meningkatkan efisiensi pelaporan hingga 25%.</blockquote>
+        </div>
+        <div class="sample-report panel">
+          <h3>Contoh hasil kualitas CV</h3>
+          <p class="score"><strong>80</strong> / 100</p>
+          <meter min="0" max="100" value="80" aria-label="Contoh skor kualitas"></meter>
+          <p>5 dari 7 kriteria terpenuhi</p>
+          <table>
+            <thead><tr><th scope="col">Kriteria</th><th scope="col">Poin</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Kontak <small>Alamat email</small></th><td>15 / 15</td></tr>
+              <tr class="unmet"><th scope="row">Ringkasan <small>Judul profil atau ringkasan</small></th><td>0 / 10</td></tr>
+              <tr><th scope="row">Pengalaman <small>Judul pengalaman atau proyek</small></th><td>25 / 25</td></tr>
+              <tr><th scope="row">Pendidikan <small>Judul bagian pendidikan</small></th><td>10 / 10</td></tr>
+              <tr><th scope="row">Keahlian <small>Judul bagian keterampilan</small></th><td>15 / 15</td></tr>
+              <tr><th scope="row">Pencapaian terukur <small>Misalnya, efisiensi naik 25%</small></th><td>15 / 15</td></tr>
+              <tr class="unmet"><th scope="row">Panjang isi <small>100–900 kata</small></th><td>0 / 10</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="example" id="sample-match" hidden>
+        <div class="explanation">
+          <h3>Bagaimana CV dicocokkan?</h3>
+          <p>Tempel tanggung jawab dan kualifikasi dari lowongan. Setelah menyaring kata umum, Periksa CV memilih hingga 24 kata kunci berbeda, mulai dari yang paling sering muncul.</p>
+          <p>Skor dasar adalah persentase kata kunci yang ditemukan dalam CV, dibulatkan ke bilangan bulat dengan nilai minimum 1. Mengulang istilah yang sama di CV tidak menambah skor.</p>
+          <h4>Contoh lowongan</h4>
+          <blockquote>Dicari analis data untuk membuat dashboard Tableau dengan SQL, Python, dan Power BI.</blockquote>
+        </div>
+        <div class="sample-report panel">
+          <h3>Contoh hasil kecocokan</h3>
+          <p class="score"><strong>71</strong> / 100</p>
+          <meter min="0" max="100" value="71" aria-label="Contoh skor kecocokan"></meter>
+          <p>5 dari 7 kata kunci ditemukan</p>
+          <div class="keyword-group">
+            <h4>Ditemukan</h4>
+            <ul class="chips"><li>Data</li><li>Dashboard</li><li>Tableau</li><li>SQL</li><li>Python</li></ul>
+          </div>
+          <div class="keyword-group">
+            <h4>Belum ditemukan</h4>
+            <ul class="chips"><li>Analis</li><li>Power BI</li></ul>
+          </div>
+          <h4>Saran perbaikan</h4>
+          <p>Sebutkan peran analis data jika sesuai dengan pengalaman Anda. Jika pernah memakai Power BI, ceritakan laporan yang Anda buat dan keputusan yang terbantu oleh laporan itu.</p>
+        </div>
+      </div>
+      <p class="ai-method" id="ai-method" hidden>Contoh di atas memakai aturan dasar. Jika Anda memilih AI, skor akhir menggabungkan 40% skor dasar dan 60% skor AI.</p>
+    </section>
+    <section class="method faq" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Pertanyaan umum</h2>
+      <div class="questions">
+        <details>
+          <summary>Apakah skor tinggi berarti CV pasti lolos ATS?</summary>
+          <p>Skor tinggi tidak menjamin kelulusan. Setiap perusahaan punya kriteria seleksi sendiri. Periksa CV menilai teks yang terbaca secara terpisah dari sistem rekrutmen (ATS) perusahaan. Gunakan skor 1–100 untuk menentukan prioritas revisi. Periksa juga tata letak, ejaan, dan kebenaran informasi secara manual.</p>
+        </details>
+        <details>
+          <summary>Mengapa file CV saya gagal dibaca?</summary>
+          <p>Unggah satu PDF, DOC, atau DOCX berukuran maksimal 5 MB. Untuk PDF, batasnya 30 halaman. Coba salin beberapa kalimat dari file Anda. Jika teks tidak bisa dipilih, ekspor ulang dari dokumen asli atau gunakan pengenalan teks (OCR) pada hasil pindai. Lepaskan proteksi kata sandi sebelum mengunggah.</p>
+        </details>
+        <details>
+          <summary>Mengapa bagian yang sudah saya tulis belum terdeteksi?</summary>
+          <p>Aturan dasar mencari judul di awal baris. Pakai judul yang jelas seperti “Pengalaman Kerja”, “Pendidikan”, dan “Keahlian”. Judul bahasa Inggris seperti “Work Experience”, “Education”, dan “Skills” juga dikenali. Pastikan judul berupa teks yang bisa disalin.</p>
+        </details>
+        <details>
+          <summary>Bagaimana jika saya belum pernah bekerja?</summary>
+          <p>Gunakan bagian “Proyek” atau “Pengalaman Organisasi”. Jelaskan tugas Anda, cara mengerjakannya, dan hasil yang bisa dibuktikan. Misalnya, sebutkan jumlah peserta yang Anda koordinasikan dalam kegiatan kampus.</p>
+        </details>
+        <details>
+          <summary>Mengapa skor kualitas tinggi tetapi kecocokan rendah?</summary>
+          <p>CV yang lengkap bisa memakai istilah berbeda dari lowongan. Tempel deskripsi sepanjang 30–3.000 karakter yang memuat tugas dan persyaratan utama. Periksa daftar istilah yang belum ditemukan. Pencocokan dasar bisa melewatkan sinonim, jadi gunakan istilah lowongan hanya jika sesuai dengan pengalaman Anda.</p>
+        </details>
+        <details>
+          <summary>Apakah AI selalu digunakan?</summary>
+          <p>Analisis dasar berjalan tanpa AI. Jika opsi “Gunakan AI” tersedia dan Anda memilihnya, AI menilai isi CV dan bukti pengalaman sesuai mode. Bobotnya 60% untuk AI dan 40% untuk aturan dasar. Jika semua penyedia gagal, laporan menampilkan skor dasar beserta pemberitahuan.</p>
+        </details>
+        <details>
+          <summary>Siapa yang menerima data CV saya?</summary>
+          <p>Server Periksa CV memproses dokumen di memori tanpa menyimpan file atau laporan. Jika Anda mengaktifkan AI, aplikasi mengirim teks CV, hasil pemeriksaan dasar, dan deskripsi lowongan jika ada ke penyedia AI. Permintaan dapat diteruskan ke penyedia cadangan saat terjadi gangguan.</p>
+        </details>
+        <details>
+          <summary>Bisakah saya memeriksa ulang CV setelah revisi?</summary>
+          <p>Bisa, tanpa membuat akun. Catat hasil sebelumnya, pilih “Ganti file CV”, lalu unggah versi baru. Gunakan mode dan deskripsi lowongan yang sama agar hasilnya mudah dibandingkan.</p>
+        </details>
+      </div>
     </section>
   </main>
 
