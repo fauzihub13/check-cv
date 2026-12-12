@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Finetune
-description: A crisp, light corporate marketing system with a strong red accent, minimalist hierarchy, and generous whitespace.
+name: Periksa CV
+description: A light design system for CV reviews and job matching on periksa.cv.
 colors:
   primary: "#f15f57"
   primary-60: "#eb1f1480"
@@ -139,13 +139,13 @@ components:
     padding: 6px 10px
 ---
 
-# Finetune
+# Periksa CV
 
 ## Overview
-Finetune presents itself as a confident, senior-led digital studio: modern, efficient, and business-focused rather than flashy. The visual tone is light and spacious, with a strong emphasis on clarity, credibility, and conversion-oriented calls to action. It feels professional and slightly editorial, using large type and restrained color to keep attention on the message.
+Periksa CV helps job seekers review a CV and compare it with a job description. Large type, a subtle grid, and restrained color keep the focus on the upload form, the score, and the suggested improvements.
 
 ## Colors
-- **Primary (#f15f57):** A warm coral-red used for the main brand accent, especially primary actions like “Send a brief.” It signals urgency and energy without feeling harsh.
+- **Primary (#f15f57):** A warm coral-red for the brand mark and primary actions like “Analisis CV” and “Cocokkan CV”.
 - **Secondary (#f4f4f5):** A soft neutral gray used for secondary button fills and subtle UI surfaces. It supports contrast while keeping the interface calm.
 - **Tertiary (#e0e2eb):** A light border gray used for dividers, button outlines, and low-emphasis separation. It helps structure the layout without adding visual weight.
 - **Neutral (#f9fafb):** The main page background, an airy near-white that preserves the spacious, premium feel.

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 
-const data = mkdtempSync(join(tmpdir(), 'telaah-e2e-'));
+const data = mkdtempSync(join(tmpdir(), 'periksa-cv-e2e-'));
 const env = {
   ...process.env, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: '43619', DATA_DIR: data,
   ADMIN_EMAIL: 'admin@example.test', ADMIN_PASSWORD: 'KataSandi-Uji-2026',

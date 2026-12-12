@@ -1,4 +1,4 @@
-# Telaah CV
+# Periksa CV
 
 Aplikasi Bahasa Indonesia untuk menilai kualitas CV dan mencocokkan CV dengan lowongan. Kedua analisis dapat digunakan tanpa akun dengan dokumen PDF, DOC, atau DOCX hingga 5 MB.
 
