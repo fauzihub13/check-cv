@@ -14,10 +14,10 @@ const mock = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const payload = JSON.parse(Buffer.concat(chunks));
-    const input = JSON.parse(payload.messages.find(message => message.role === 'user').content);
+    const userContent = payload.messages.find(message => message.role === 'user')?.content ?? '';
     res.setHeader('Content-Type', 'application/json');
     if (payload.model === 'offline') {
-      res.writeHead(503).end('{}');
+      res.writeHead(503).end(JSON.stringify({ error: { message: 'Model sedang offline.' } }));
       return;
     }
     const anthropic = req.url === '/v1/messages' &&
@@ -25,7 +25,18 @@ const mock = createServer(async (req, res) => {
       payload.max_tokens && payload.system;
     const openai = req.url === '/v1/chat/completions' && req.headers.authorization === 'Bearer test-openai-key' &&
       payload.messages.some(message => message.role === 'system');
-    if ((!anthropic && !openai) || !input.cv.includes('SQL') || !input.rules.score ||
+    if (!anthropic && !openai) {
+      res.writeHead(401).end(JSON.stringify({ error: { message: 'Kunci API tidak valid.' } }));
+      return;
+    }
+    if (userContent === 'Balas: OK') {
+      res.end(JSON.stringify(anthropic
+        ? { content: [{ type: 'text', text: 'OK' }] }
+        : { choices: [{ message: { content: 'OK' } }] }));
+      return;
+    }
+    const input = JSON.parse(userContent);
+    if (!input.cv.includes('SQL') || !input.rules.score ||
         (input.mode === 'match' && !input.job.includes('Tableau'))) {
       res.writeHead(400).end('{}');
       return;

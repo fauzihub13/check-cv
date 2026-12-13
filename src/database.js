@@ -22,6 +22,29 @@ const schema = [
     key_cipher TEXT CHARACTER SET ascii NOT NULL,
     priority SMALLINT UNSIGNED NOT NULL,
     enabled BOOLEAN NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS analysis_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    created_at BIGINT UNSIGNED NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    http_status SMALLINT UNSIGNED NOT NULL,
+    mode VARCHAR(16) NULL,
+    file_ext VARCHAR(16) NULL,
+    file_size INT UNSIGNED NULL,
+    job_chars SMALLINT UNSIGNED NULL,
+    ai_requested BOOLEAN NOT NULL DEFAULT 0,
+    source VARCHAR(16) NOT NULL DEFAULT 'none',
+    ai_status VARCHAR(24) NOT NULL DEFAULT 'skipped',
+    ai_provider VARCHAR(80) NULL,
+    ai_model VARCHAR(160) NULL,
+    score TINYINT UNSIGNED NULL,
+    rules_score TINYINT UNSIGNED NULL,
+    ai_score TINYINT UNSIGNED NULL,
+    improvements_count TINYINT UNSIGNED NULL,
+    duration_ms INT UNSIGNED NOT NULL DEFAULT 0,
+    error_message VARCHAR(300) NULL,
+    ai_attempts JSON NULL,
+    INDEX idx_analysis_logs_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
 ];
 

@@ -5,9 +5,10 @@ import { openStore } from './database.js';
 import { mountFrontend } from './frontend.js';
 import { analyze } from './analysis.js';
 import { DocumentError, MAX_FILE, readCV } from './documents.js';
-import { highlightQuotes, providerConfig, reviewWithProviders, saveProvider } from './providers.js';
+import { extractFileMeta, listAnalysisLogs, recordAnalysisLog } from './logs.js';
+import { highlightQuotes, providerConfig, reviewWithProviders, saveProvider, testProviderConnection } from './providers.js';
 import {
-  deleteProvider, encryptionKey, hasEnabledProvider, login, providerList,
+  decryptKey, deleteProvider, encryptionKey, findProvider, hasEnabledProvider, login, providerList,
   publicProvider, revokeSession, SESSION_AGE, sessionAdmin
 } from './store.js';
 
@@ -59,20 +60,67 @@ app.get('/api/settings', async (_req, res) => {
   res.json({ aiAvailable: Boolean(key) && await hasEnabledProvider(db) });
 });
 
-app.post('/api/analyze', limit(20, 10 * 60_000), upload.single('cv'), async (req, res) => {
+function logAnalyzeRequest(req, details) {
+  if (req.analyzeMeta?.logged) return Promise.resolve();
+  if (req.analyzeMeta) req.analyzeMeta.logged = true;
+  const startedAt = req.analyzeMeta?.startedAt ?? Date.now();
+  const { fileExt, fileSize } = extractFileMeta(req.file);
+  const bodyMode = typeof req.body?.mode === 'string' ? req.body.mode : null;
+  const bodyAi = req.body?.ai === 'true';
+  return recordAnalysisLog(db, {
+    mode: bodyMode,
+    fileExt,
+    fileSize,
+    aiRequested: bodyAi,
+    durationMs: Date.now() - startedAt,
+    ...details
+  });
+}
+
+const analyzeLimit = rateLimit({
+  limit: 20,
+  windowMs: 10 * 60_000,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: async (req, res) => {
+    const message = 'Terlalu banyak percobaan. Coba lagi beberapa saat.';
+    await logAnalyzeRequest(req, { status: 'error', httpStatus: 429, errorMessage: message });
+    res.status(429).json({ error: message });
+  }
+});
+
+app.post('/api/analyze', (req, _res, next) => {
+  req.analyzeMeta = { startedAt: Date.now(), logged: false };
+  next();
+}, analyzeLimit, upload.single('cv'), async (req, res) => {
   const { mode, job: rawJob = '', ai = 'false' } = req.body ?? {};
   if (!['review', 'match'].includes(mode) || typeof rawJob !== 'string' || !['true', 'false'].includes(ai)) {
-    return res.status(400).json({ error: 'Pilihan analisis tidak valid.' });
+    const message = 'Pilihan analisis tidak valid.';
+    await logAnalyzeRequest(req, { status: 'error', httpStatus: 400, errorMessage: message });
+    return res.status(400).json({ error: message });
   }
   const job = mode === 'match' ? rawJob.trim() : '';
+  const jobChars = mode === 'match' ? job.length : null;
   if (mode === 'match' && (job.length < 30 || job.length > 3000)) {
-    return res.status(400).json({ error: 'Masukkan deskripsi lowongan sepanjang 30–3.000 karakter.' });
+    const message = 'Masukkan deskripsi lowongan sepanjang 30–3.000 karakter.';
+    await logAnalyzeRequest(req, { status: 'error', httpStatus: 400, mode, jobChars, errorMessage: message });
+    return res.status(400).json({ error: message });
   }
 
   const cv = await readCV(req.file);
-  if (res.destroyed) return;
+  if (res.destroyed) {
+    await logAnalyzeRequest(req, {
+      status: 'error', httpStatus: 499, mode, jobChars, aiRequested: ai === 'true',
+      aiStatus: ai === 'true' ? 'aborted' : 'skipped',
+      errorMessage: 'Klien memutus koneksi saat membaca dokumen.'
+    });
+    return;
+  }
   const rules = analyze(cv, mode, job);
   let review = null;
+  let aiStatus = 'skipped';
+  let aiAttempts = [];
+  let aiProvider = null;
   let improvements = rules.improvements;
   let annotatedCv;
   if (ai === 'true') {
@@ -80,19 +128,54 @@ app.post('/api/analyze', limit(20, 10 * 60_000), upload.single('cv'), async (req
     res.on('close', () => abort.abort());
     // The overall AI time budget lives in reviewWithProviders; this signal
     // only cancels the attempt when the client disconnects.
-    review = await reviewWithProviders(db, key, { cv, mode, job, rules }, abort.signal);
+    const outcome = await reviewWithProviders(db, key, { cv, mode, job, rules }, abort.signal);
+    review = outcome.review;
+    aiStatus = outcome.aiStatus;
+    aiAttempts = outcome.attempts;
+    aiProvider = outcome.provider;
     if (review) {
       improvements = [...new Map([...review.improvements, ...rules.improvements].map(item => [item.label, item])).values()].slice(0, 10);
       annotatedCv = highlightQuotes(cv.slice(0, 16_000), improvements) ?? undefined;
     }
   }
-  if (res.destroyed) return;
+  if (res.destroyed) {
+    await logAnalyzeRequest(req, {
+      status: 'error', httpStatus: 499, mode, jobChars, aiRequested: ai === 'true',
+      source: 'none', aiStatus: ai === 'true' ? 'aborted' : 'skipped',
+      aiProvider: aiProvider?.name ?? null, aiModel: aiProvider?.model ?? null,
+      rulesScore: rules.score, aiAttempts,
+      errorMessage: 'Klien memutus koneksi sebelum hasil analisis dikirim.'
+    });
+    return;
+  }
+
+  const finalScore = review ? Math.round(rules.score * 0.4 + review.score * 0.6) : rules.score;
+  const source = review ? 'hybrid' : 'rules';
+  const lastFailure = !review && aiAttempts.length ? aiAttempts[aiAttempts.length - 1]?.error ?? null : null;
+  await logAnalyzeRequest(req, {
+    status: 'ok',
+    httpStatus: 200,
+    mode,
+    jobChars,
+    aiRequested: ai === 'true',
+    source,
+    aiStatus,
+    aiProvider: aiProvider?.name ?? null,
+    aiModel: aiProvider?.model ?? null,
+    score: finalScore,
+    rulesScore: rules.score,
+    aiScore: review?.score ?? null,
+    improvementsCount: improvements.length,
+    errorMessage: lastFailure,
+    aiAttempts
+  });
+
   res.json({
-    ...rules, mode, source: review ? 'hybrid' : 'rules', aiFallback: ai === 'true' && !review,
+    ...rules, mode, source, aiFallback: ai === 'true' && !review,
     improvements,
     ...(annotatedCv && { annotatedCv }),
     ...(review && { rulesScore: rules.score, aiScore: review.score,
-      score: Math.round(rules.score * 0.4 + review.score * 0.6),
+      score: finalScore,
       summary: review.summary })
   });
 });
@@ -119,6 +202,12 @@ app.get('/api/admin/providers', requireAdmin, async (_req, res) => {
   res.json({ providers: providers.map(publicProvider), keyConfigured: Boolean(key) });
 });
 
+app.get('/api/admin/logs', requireAdmin, async (req, res) => {
+  const limitParam = typeof req.query.limit === 'string' ? Number(req.query.limit) : 50;
+  const filter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
+  res.json(await listAnalysisLogs(db, { limit: limitParam, filter }));
+});
+
 function providerId(value) {
   return /^\d{1,12}$/.test(value ?? '') ? Number(value) : null;
 }
@@ -136,6 +225,66 @@ async function writeProvider(req, res) {
   res.status(updating ? 200 : 201).json(publicProvider(saved));
 }
 
+const providerTestLimit = limit(30, 5 * 60_000);
+
+app.post('/api/admin/providers/test', requireAdmin, providerTestLimit, parseJSON, async (req, res) => {
+  const existingId = req.body?.id === undefined ? undefined : providerId(String(req.body.id));
+  if (req.body?.id !== undefined && existingId === null) {
+    return res.status(404).json({ error: 'Model tidak ditemukan.' });
+  }
+  const config = providerConfig({
+    name: req.body?.name || 'Uji koneksi',
+    priority: Number(req.body?.priority || 1),
+    enabled: true,
+    ...req.body,
+  }, existingId !== undefined);
+  if (!config) {
+    return res.status(400).json({ error: 'Periksa protokol, URL HTTPS, ID model, dan kunci API.' });
+  }
+  let apiKey = config.apiKey;
+  if (!apiKey && existingId !== undefined) {
+    if (!key) return res.status(503).json({ error: 'Konfigurasikan PROVIDER_ENCRYPTION_KEY terlebih dahulu.' });
+    const stored = await findProvider(db, existingId);
+    if (!stored) return res.status(404).json({ error: 'Model tidak ditemukan.' });
+    try {
+      apiKey = decryptKey(stored.key_cipher, key);
+    } catch {
+      return res.status(500).json({ error: 'Gagal mendekripsi kunci API tersimpan.' });
+    }
+  }
+  if (!apiKey) {
+    return res.status(400).json({ error: 'Masukkan kunci API untuk menguji konfigurasi.' });
+  }
+  const result = await testProviderConnection({
+    protocol: config.protocol,
+    baseUrl: config.baseUrl,
+    model: config.model,
+    apiKey,
+  });
+  res.json(result);
+});
+
+app.post('/api/admin/providers/:id/test', requireAdmin, providerTestLimit, async (req, res) => {
+  if (!key) return res.status(503).json({ error: 'Konfigurasikan PROVIDER_ENCRYPTION_KEY terlebih dahulu.' });
+  const id = providerId(req.params.id);
+  if (id === null) return res.status(404).json({ error: 'Model tidak ditemukan.' });
+  const stored = await findProvider(db, id);
+  if (!stored) return res.status(404).json({ error: 'Model tidak ditemukan.' });
+  let apiKey;
+  try {
+    apiKey = decryptKey(stored.key_cipher, key);
+  } catch {
+    return res.status(500).json({ error: 'Gagal mendekripsi kunci API tersimpan.' });
+  }
+  const result = await testProviderConnection({
+    protocol: stored.protocol,
+    baseUrl: stored.base_url,
+    model: stored.model,
+    apiKey,
+  });
+  res.json(result);
+});
+
 app.post('/api/admin/providers', requireAdmin, parseJSON, writeProvider);
 app.put('/api/admin/providers/:id', requireAdmin, parseJSON, writeProvider);
 app.delete('/api/admin/providers/:id', requireAdmin, async (req, res) => {
@@ -147,14 +296,25 @@ app.delete('/api/admin/providers/:id', requireAdmin, async (req, res) => {
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint tidak ditemukan.' }));
 await mountFrontend(app, { dev: process.argv.includes('--dev'), port, hostname });
 app.use((_req, res) => res.status(404).type('text').send('Halaman tidak ditemukan.'));
-app.use((error, _req, res, _next) => {
+app.use(async (error, req, res, _next) => {
   if (res.headersSent || res.destroyed) return;
-  if (error instanceof DocumentError) return res.status(error.status).json({ error: error.message });
-  if (error instanceof multer.MulterError) {
-    return res.status(400).json({ error: error.code === 'LIMIT_FILE_SIZE' ? 'Ukuran file maksimal 5 MB.' : 'Unggah satu CV dengan data formulir yang valid.' });
+  const isAnalyze = Boolean(req.analyzeMeta);
+  if (error instanceof DocumentError) {
+    if (isAnalyze) await logAnalyzeRequest(req, { status: 'error', httpStatus: error.status, errorMessage: error.message });
+    return res.status(error.status).json({ error: error.message });
   }
-  if (error.status === 400 || error.status === 413) return res.status(error.status).json({ error: 'Data permintaan tidak valid atau terlalu besar.' });
+  if (error instanceof multer.MulterError) {
+    const message = error.code === 'LIMIT_FILE_SIZE' ? 'Ukuran file maksimal 5 MB.' : 'Unggah satu CV dengan data formulir yang valid.';
+    if (isAnalyze) await logAnalyzeRequest(req, { status: 'error', httpStatus: 400, errorMessage: message });
+    return res.status(400).json({ error: message });
+  }
+  if (error.status === 400 || error.status === 413) {
+    const message = 'Data permintaan tidak valid atau terlalu besar.';
+    if (isAnalyze) await logAnalyzeRequest(req, { status: 'error', httpStatus: error.status, errorMessage: message });
+    return res.status(error.status).json({ error: message });
+  }
   console.error(error.name);
+  if (isAnalyze) await logAnalyzeRequest(req, { status: 'error', httpStatus: 500, errorMessage: error.name || 'InternalError' });
   res.status(500).json({ error: 'Analisis tidak dapat diproses. Coba lagi beberapa saat.' });
 });
 

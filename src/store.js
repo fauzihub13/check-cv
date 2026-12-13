@@ -79,6 +79,11 @@ export async function providerList(db, enabledOnly = false) {
   return providers;
 }
 
+export async function findProvider(db, id) {
+  const [[provider]] = await db.execute('SELECT * FROM providers WHERE id = ?', [id]);
+  return provider ?? null;
+}
+
 export function publicProvider({ id, name, protocol, base_url, model, priority, enabled }) {
   return { id, name, protocol, baseUrl: base_url, model, priority, enabled: Boolean(enabled) };
 }

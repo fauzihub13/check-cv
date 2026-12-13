@@ -1,16 +1,24 @@
-import { useState, type SubmitEvent } from 'react';
+import { useRef, useState, type SubmitEvent } from 'react';
 import InputField from './InputField';
-import type { Provider, ProviderInput } from './providers';
+import type { Provider, ProviderDraftTest, ProviderInput, ProviderTestResult } from './providers';
 
 type EditorProps = {
   provider?: Provider;
   disabled: boolean;
   onSave: (input: ProviderInput) => void;
   onCancel: () => void;
+  onTestDraft: (input: ProviderDraftTest) => Promise<ProviderTestResult | null>;
 };
 
-export default function ProviderEditor({ provider, disabled, onSave, onCancel }: EditorProps) {
+function formatMs(ms: number): string {
+  return ms >= 1000 ? (ms / 1000).toFixed(1) + ' dtk' : ms + ' ms';
+}
+
+export default function ProviderEditor({ provider, disabled, onSave, onCancel, onTestDraft }: EditorProps) {
   const [protocol, setProtocol] = useState(provider?.protocol ?? 'openai');
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<ProviderTestResult | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const example = protocol === 'anthropic' ? 'https://api.anthropic.com/v1' : 'https://api.openai.com/v1';
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -27,11 +35,45 @@ export default function ProviderEditor({ provider, disabled, onSave, onCancel }:
     });
   }
 
+  async function runDraftTest() {
+    if (!formRef.current || testing || disabled) return;
+    const fields = new FormData(formRef.current);
+    const baseUrl = String(fields.get('baseUrl') || '').trim();
+    const model = String(fields.get('model') || '').trim();
+    const apiKey = String(fields.get('apiKey') || '').trim();
+    if (!baseUrl || !model || (!provider && !apiKey)) {
+      setTestResult({
+        ok: false,
+        status: 'validation',
+        httpStatus: null,
+        durationMs: 0,
+        message: 'Isi URL dasar API, ID model, dan kunci API terlebih dahulu.',
+      });
+      return;
+    }
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const result = await onTestDraft({
+        ...(provider && { id: provider.id }),
+        name: String(fields.get('name') || '').trim() || undefined,
+        protocol,
+        baseUrl,
+        model,
+        apiKey,
+      });
+      if (result) setTestResult(result);
+    } finally {
+      setTesting(false);
+    }
+  }
+
   return (
     <section className="panel" aria-labelledby="edit-title">
       <h2 id="edit-title">{provider ? 'Edit model' : 'Tambah model'}</h2>
-      <form id="model-form" method="post" onSubmit={submit}>
-        <fieldset id="model-fields" disabled={disabled}>
+      <form id="model-form" ref={formRef} method="post" onSubmit={submit}
+        onChange={() => { if (testResult) setTestResult(null); }}>
+        <fieldset id="model-fields" disabled={disabled || testing}>
           <InputField label="Nama penyedia" id="provider-name" name="name" defaultValue={provider?.name}
             maxLength={80} required autoFocus={Boolean(provider)} />
           <label className="field-label" htmlFor="protocol">Protokol</label>
@@ -51,8 +93,25 @@ export default function ProviderEditor({ provider, disabled, onSave, onCancel }:
             <input id="enabled" name="enabled" type="checkbox" defaultChecked={provider?.enabled ?? true} />
             Aktif
           </label>
+          {testResult && (
+            <div className={testResult.ok ? 'test-result ok' : 'test-result err'} id="draft-test-result">
+              <div className="test-result-head">
+                <strong>{testResult.ok ? 'Koneksi berhasil' : 'Koneksi gagal'}</strong>
+                {testResult.durationMs > 0 && (
+                  <span>
+                    {testResult.httpStatus ? `HTTP ${testResult.httpStatus} · ` : ''}
+                    {formatMs(testResult.durationMs)}
+                  </span>
+                )}
+              </div>
+              <p>{testResult.message}</p>
+            </div>
+          )}
           <div className="actions">
             <button className="primary" type="submit">Simpan model</button>
+            <button className="secondary" type="button" id="test-draft" onClick={() => void runDraftTest()}>
+              {testing ? 'Menguji…' : 'Uji konfigurasi'}
+            </button>
             {provider && <button className="secondary" type="button" id="cancel-edit" onClick={onCancel}>Batal</button>}
           </div>
         </fieldset>

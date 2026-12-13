@@ -134,6 +134,9 @@ test('format DOC lama diproses, dan input invalid ditolak server', async ({ requ
 
 test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ page, request }) => {
   expect((await request.get('/api/admin/providers')).status()).toBe(401);
+  expect((await request.get('/api/admin/logs')).status()).toBe(401);
+  expect((await request.post('/api/admin/providers/test', { data: {} })).status()).toBe(401);
+  expect((await request.post('/api/admin/providers/1/test')).status()).toBe(401);
   expect((await request.post('/api/admin/providers', { data: {} })).status()).toBe(401);
   expect((await request.put('/api/admin/providers/1', { data: {} })).status()).toBe(401);
   expect((await request.delete('/api/admin/providers/1')).status()).toBe(401);
@@ -149,6 +152,11 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   const backup = { name: 'Provider cadangan', protocol: 'anthropic', model: 'healthy', apiKey: 'test-anthropic-key', priority: 2 };
   await addProvider(page, primary);
   await addProvider(page, backup);
+  await page.getByRole('button', { name: 'Uji koneksi Provider utama' }).click();
+  await expect(page.locator('#models')).toContainText('Koneksi gagal');
+  await expect(page.locator('#models')).toContainText('HTTP 503');
+  await page.getByRole('button', { name: 'Uji koneksi Provider cadangan' }).click();
+  await expect(page.locator('#models')).toContainText('Koneksi berhasil');
   const providers = await (await page.request.get('/api/admin/providers')).json();
   expect(providers.providers.map(config => config.priority)).toEqual([1, 2]);
   expect(JSON.stringify(providers)).not.toContain('test-openai-key');
@@ -173,6 +181,8 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await page.getByRole('button', { name: 'Edit Provider utama' }).click();
   await expect(page.getByLabel('Kunci API')).toHaveValue('');
   await page.getByLabel('ID model').fill('healthy');
+  await page.getByRole('button', { name: 'Uji konfigurasi' }).click();
+  await expect(page.locator('#draft-test-result')).toContainText('Koneksi berhasil');
   await page.getByRole('button', { name: 'Simpan model' }).click();
   await expect(page.getByRole('status')).toHaveText('Model tersimpan.');
   await publicPage.getByRole('radio', { name: 'Cocokkan lowongan' }).check();
@@ -192,6 +202,27 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await publicPage.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(publicPage.getByText('AI sedang tidak tersedia.', { exact: false })).toBeVisible();
   await expect(publicPage.locator('#score')).toHaveText('71');
+
+  const logData = await (await page.request.get('/api/admin/logs?limit=20')).json();
+  const rawLogs = JSON.stringify(logData);
+  expect(rawLogs).not.toContain('rina.pdf');
+  expect(rawLogs).not.toContain('Statistika');
+  expect(rawLogs).not.toContain('test-openai-key');
+  expect(rawLogs).not.toContain('test-anthropic-key');
+  const fallbackLog = logData.logs.find(entry => entry.aiStatus === 'fallback');
+  expect(fallbackLog.aiAttempts[0].status).toBe('invalid_response');
+  const failoverLog = logData.logs.find(entry => entry.aiStatus === 'success' && entry.aiAttempts.length === 2);
+  expect(failoverLog.aiAttempts[0]).toMatchObject({ provider: 'Provider utama', status: 'http_error', httpStatus: 503 });
+  expect(failoverLog.aiAttempts[1]).toMatchObject({ provider: 'Provider cadangan', status: 'ok', httpStatus: 200, aiScore: 88 });
+  expect(failoverLog.fileExt).toBe('pdf');
+  expect(failoverLog.fileSize).toBeGreaterThan(0);
+
+  await page.locator('#refresh-logs').click();
+  await expect(page.locator('#analysis-logs')).toBeVisible();
+  await expect(page.locator('#log-list')).toContainText('Fallback AI');
+  await expect(page.locator('#log-list')).toContainText('HTTP 503');
+  await page.locator('#log-filter').selectOption('ai_error');
+  await expect(page.locator('#log-list')).toContainText('JSON tidak valid');
 
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Hapus Provider utama' }).click();

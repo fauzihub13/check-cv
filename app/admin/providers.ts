@@ -13,6 +13,23 @@ export type Provider = {
 export type ProviderInput = Omit<Provider, 'id'> & { apiKey: string };
 export type ProviderSettings = { providers: Provider[]; keyConfigured: boolean };
 
+export type ProviderTestResult = {
+  ok: boolean;
+  status: string;
+  httpStatus: number | null;
+  durationMs: number;
+  message: string;
+};
+
+export type ProviderDraftTest = {
+  id?: number;
+  name?: string;
+  protocol: 'openai' | 'anthropic';
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+};
+
 const endpoint = 'admin/providers';
 
 export function listProviders(signal?: AbortSignal) {
@@ -27,4 +44,12 @@ export function saveProvider(input: ProviderInput, id?: number) {
 
 export function deleteProvider(id: number) {
   return request<void>(endpoint + '/' + id, { method: 'DELETE' });
+}
+
+export function testSavedProvider(id: number) {
+  return request<ProviderTestResult>(endpoint + '/' + id + '/test', { method: 'POST' });
+}
+
+export function testProviderDraft(input: ProviderDraftTest) {
+  return sendJson<ProviderTestResult>(endpoint + '/test', 'POST', input);
 }
