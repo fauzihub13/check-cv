@@ -67,7 +67,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .brand { gap: 10px; letter-spacing: -.065em; font-size: 1.42rem; font-weight: 700; min-height: 44px; }
 .brand-mark {
   width: 32px;
-  height: 30px;
+  height: 32px;
   flex: none;
   background: var(--primary);
   mask: url('/brand.svg') center / contain no-repeat;
@@ -155,7 +155,7 @@ dialog p { margin-block: 18px; color: var(--muted); }
   .shell { width: calc(100% - 32px); }
   .header-row, .footer-row { min-height: 64px; }
   .brand { font-size: 1.2rem; gap: 6px; }
-  .brand-mark { width: 26px; height: 25px; }
+  .brand-mark { width: 28px; height: 28px; }
   nav { gap: 16px; }
   .text-link { font-size: .8125rem; }
   nav .icon { display: none; }

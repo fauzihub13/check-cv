@@ -1,4 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30" fill="#087a46">
-  <path id="check" d="M0 10h8.3l4.2 4.3L22 0h8.7L15.7 21H9.3Z"/>
-  <use href="#check" x="1" y="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#087a46">
+  <path fill-rule="evenodd" d="M9 3h11l6 6v17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z M20 3l6 6h-6Z M10 8h9v2.2H10Z M10 17.5L14.5 22 22 14.5 20.5 13 14.5 19 11.5 16Z"/>
 </svg>
