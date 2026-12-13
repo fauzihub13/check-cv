@@ -1,13 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { createTestDatabase } from './mysql.js';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { once } from 'node:events';
 
-const data = mkdtempSync(join(tmpdir(), 'periksa-cv-e2e-'));
+const database = await createTestDatabase();
 const env = {
-  ...process.env, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: '43619', DATA_DIR: data,
+  ...process.env, ...database.env, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: '43619',
   ADMIN_EMAIL: 'admin@example.test', ADMIN_PASSWORD: 'KataSandi-Uji-2026',
   PROVIDER_ENCRYPTION_KEY: '67'.repeat(32), TRUST_PROXY_HOPS: ''
 };
@@ -60,5 +58,5 @@ try {
 } finally {
   mock.closeAllConnections();
   mock.close();
-  rmSync(data, { recursive: true, force: true });
+  await database.close();
 }

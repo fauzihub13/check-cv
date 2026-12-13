@@ -199,3 +199,25 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await expect(page.getByRole('heading', { name: 'Masuk admin' })).toBeVisible();
   expect((await page.request.get('/api/admin/session')).status()).toBe(401);
 });
+
+test('maksimal 10 model saat beberapa permintaan disimpan bersamaan', async ({ request }) => {
+  const login = await request.post('/api/admin/login', { data: { email, password } });
+  expect(login.status()).toBe(200);
+  const path = '/api/admin/providers';
+  const initial = (await (await request.get(path)).json()).providers;
+  const responses = await Promise.all(Array.from({ length: 12 }, (_, index) => request.post(path, {
+    data: {
+      name: 'Model uji ' + index, protocol: 'openai', baseUrl: 'https://example.test/v1',
+      model: 'test', apiKey: 'mock-key', enabled: false, priority: 1
+    }
+  })));
+  const saved = responses.filter(response => response.status() === 201);
+  try {
+    expect(saved).toHaveLength(10 - initial.length);
+    expect(responses.filter(response => response.status() === 409)).toHaveLength(12 - saved.length);
+    expect((await (await request.get(path)).json()).providers).toHaveLength(10);
+  } finally {
+    for (const response of saved) await request.delete(path + '/' + (await response.json()).id);
+    await request.post('/api/admin/logout');
+  }
+});

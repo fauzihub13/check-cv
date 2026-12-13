@@ -1,13 +1,14 @@
+import { inTransaction } from './database.js';
 import { decryptKey, encryptKey, providerList } from './store.js';
 
-export function providerConfig(body, previous) {
+export function providerConfig(body, updating) {
   const { name, protocol, baseUrl, model, apiKey = '', priority, enabled } = body ?? {};
   const validString = (value, limit) => typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
   if (!validString(name, 80) || !validString(model, 160) || !validString(baseUrl, 500) ||
       !['openai', 'anthropic'].includes(protocol) || typeof enabled !== 'boolean' ||
       !Number.isInteger(priority) || priority < 1 || priority > 999 ||
       typeof apiKey !== 'string' || apiKey.length > 2048 ||
-      (apiKey && !/^[!-~]+$/.test(apiKey.trim())) || (!previous && !apiKey.trim())) {
+      (apiKey && !/^[!-~]+$/.test(apiKey.trim())) || (!updating && !apiKey.trim())) {
     return null;
   }
   let url;
@@ -17,17 +18,26 @@ export function providerConfig(body, previous) {
   return { name: name.trim(), protocol, baseUrl: url.href.replace(/\/+$/, ''), model: model.trim(), apiKey: apiKey.trim(), priority, enabled };
 }
 
-export function saveProvider(db, config, previous, key) {
+export async function saveProvider(db, config, id, key) {
   const { name, protocol, baseUrl, model, apiKey, priority, enabled } = config;
-  const ciphertext = apiKey ? encryptKey(apiKey, key) : previous.key_cipher;
-  const fields = [name, protocol, baseUrl, model, ciphertext, priority, Number(enabled)];
-  if (previous) {
-    db.prepare('UPDATE providers SET name=?, protocol=?, base_url=?, model=?, key_cipher=?, priority=?, enabled=? WHERE id=?')
-      .run(...fields, previous.id);
-    return previous.id;
-  }
-  return Number(db.prepare('INSERT INTO providers (name, protocol, base_url, model, key_cipher, priority, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(...fields).lastInsertRowid);
+  const fields = [name, protocol, baseUrl, model, apiKey ? encryptKey(apiKey, key) : null, priority, Number(enabled)];
+  return inTransaction(db, async connection => {
+    if (id === undefined) {
+      // Serialize creates on the single admin row to enforce the limit across connections.
+      await connection.execute('SELECT id FROM admins WHERE id = 1 FOR UPDATE');
+      const [[{ total }]] = await connection.execute('SELECT COUNT(*) AS total FROM providers');
+      if (total >= 10) return null;
+      const [result] = await connection.execute(
+        'INSERT INTO providers (name, protocol, base_url, model, key_cipher, priority, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)', fields);
+      id = result.insertId;
+    } else {
+      await connection.execute(
+        `UPDATE providers SET name=?, protocol=?, base_url=?, model=?, key_cipher=COALESCE(?, key_cipher),
+         priority=?, enabled=? WHERE id=?`, [...fields, id]);
+    }
+    const [[saved]] = await connection.execute('SELECT * FROM providers WHERE id = ?', [id]);
+    return saved;
+  });
 }
 
 function parseReview(text) {
@@ -51,7 +61,7 @@ export async function reviewWithProviders(db, key, { cv, mode, job, rules }, sig
     'Hasilkan hanya JSON dengan score (integer 1–100), summary (maks. 500 karakter), dan improvements (array maks. 8 objek dengan label maks. 100 dan advice maks. 600 karakter).'
   ].join(' ');
   const content = JSON.stringify({ mode, cv: cv.slice(0, 16_000), job, rules });
-  for (const provider of providerList(db, true)) {
+  for (const provider of await providerList(db, true)) {
     if (signal.aborted) return null;
     try {
       const apiKey = decryptKey(provider.key_cipher, key);

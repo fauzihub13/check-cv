@@ -4,15 +4,43 @@ Aplikasi Bahasa Indonesia untuk menilai kualitas CV dan mencocokkan CV dengan lo
 
 ## Menjalankan aplikasi
 
-Butuh Node.js 24 atau lebih baru. Frontend menggunakan Next.js App Router dan TypeScript. Express melayani frontend dan API pada alamat yang sama.
+Butuh Node.js 24+ dan MySQL 8.0.16+ dengan InnoDB. Frontend menggunakan Next.js App Router dan TypeScript. Express melayani frontend dan API pada alamat yang sama.
 
 ```sh
 npm ci
 cp .env.example .env
+```
+
+Buat database dan pengguna khusus aplikasi di MySQL. Untuk instalasi lokal, ganti placeholder kata sandi dengan nilai acak sebelum menjalankan SQL berikut.
+
+```sql
+CREATE DATABASE periksa_cv CHARACTER SET utf8mb4;
+CREATE USER 'periksa_cv'@'localhost' IDENTIFIED BY '<kata-sandi-acak>';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES
+  ON `periksa\_cv`.* TO 'periksa_cv'@'localhost';
+```
+
+Isi `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` di `.env`. Tabel dibuat otomatis saat aplikasi, seeder, atau migrasi pertama kali dijalankan.
+
+- Untuk MySQL lokal di macOS atau Linux, isi `DB_SOCKET` sesuai hasil `SELECT @@socket;` agar aplikasi memakai soket Unix.
+- Untuk TCP, kosongkan `DB_SOCKET` dan atur `DB_HOST` serta `DB_PORT`. Untuk server jarak jauh, gunakan `DB_SSL=true` dengan sertifikat tepercaya dan akun MySQL yang diizinkan dari host aplikasi.
+
+Untuk instalasi baru, siapkan akun di bagian [Admin dan penyedia AI](#admin-dan-penyedia-ai). Jika sudah memiliki data SQLite, lakukan migrasi dahulu.
+
+```sh
 npm run dev
 ```
 
 Buka http://127.0.0.1:3000. Skor dan saran dasar langsung tersedia. PDF hasil pindai perlu dikonversi menjadi dokumen dengan teks yang dapat disalin terlebih dahulu.
+
+## Migrasi dari SQLite
+
+1. Hentikan server lama dan cadangkan direktori data. Pertahankan `PROVIDER_ENCRYPTION_KEY` yang lama di `.env`.
+2. Siapkan database MySQL kosong dan isi konfigurasi koneksi di atas.
+3. Jalankan `npm run migrate:sqlite`. Sumber bawaan adalah `data/app.sqlite` atau `app.sqlite` dalam `DATA_DIR` lama. Lokasi lain bisa diberikan dengan `npm run migrate:sqlite -- /lokasi/app.sqlite`.
+4. Periksa jumlah data yang dilaporkan, lalu jalankan aplikasi. Gunakan akun admin lama. Menjalankan seeder kembali akan mengganti kredensial dan mengakhiri semua sesi.
+
+Migrasi membuka SQLite hanya untuk dibaca. Akun, hash sesi, waktu kedaluwarsa, dan konfigurasi model beserta kunci terenkripsi disalin dalam satu transaksi MySQL. Migrasi dibatalkan jika tabel tujuan sudah berisi data atau kunci model gagal didekripsi.
 
 ## Build dan produksi
 
@@ -33,17 +61,19 @@ Komponen bersama berada di `app/_components/`, alur pemeriksaan di `app/_analysi
 4. Mulai ulang aplikasi agar konfigurasi enkripsi dibaca, lalu masuk di http://127.0.0.1:3000/admin.
 5. Tambahkan protokol, URL dasar API HTTPS, ID model, kunci API, dan prioritas. Gunakan basis seperti `https://api.openai.com/v1` atau `https://api.anthropic.com/v1`. Aplikasi menambahkan `/chat/completions` atau `/messages`.
 
-Model aktif dicoba dari angka prioritas terkecil dalam batas waktu total 24 detik. Pengguna memilih sendiri apakah teks CV dan lowongan boleh dikirim ke penyedia. Skor dengan AI memakai bobot 40% aturan dan 60% AI. Jika semua penyedia gagal atau waktu habis, aplikasi mengembalikan skor dan saran berbasis aturan. File CV dan laporan diproses dalam memori. SQLite menyimpan akun, sesi, dan konfigurasi penyedia. Kunci API dienkripsi dengan AES-256-GCM.
+Model aktif dicoba dari angka prioritas terkecil dalam batas waktu total 24 detik. Pengguna memilih sendiri apakah teks CV dan lowongan boleh dikirim ke penyedia. Skor dengan AI memakai bobot 40% aturan dan 60% AI. Jika semua penyedia gagal atau waktu habis, aplikasi mengembalikan skor dan saran berbasis aturan. File CV dan laporan diproses dalam memori. MySQL menyimpan akun, sesi, dan konfigurasi penyedia. Kunci API dienkripsi dengan AES-256-GCM.
 
-Untuk penggunaan di server, gunakan HTTPS melalui reverse proxy dengan `NODE_ENV=production`. Simpan `DATA_DIR` dan kunci enkripsi di lokasi persisten. Jika memakai `TRUST_PROXY_HOPS`, sesuaikan jumlah hop dengan topologi proxy.
+Untuk penggunaan di server, gunakan HTTPS melalui reverse proxy dengan `NODE_ENV=production`. Cadangkan database MySQL dan simpan kunci enkripsi secara terpisah. Jika memakai `TRUST_PROXY_HOPS`, sesuaikan jumlah hop dengan topologi proxy.
 
 ## Pengujian
+
+Siapkan MySQL lokal untuk tes. Secara bawaan tes terhubung ke `127.0.0.1:3306` sebagai `root` tanpa kata sandi. Gunakan `.env.test.local` untuk mengatur akun pengujian terpisah melalui `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_SOCKET`, dan `TEST_DB_SSL`. Akun tes perlu hak membuat dan menghapus database berawalan `periksacvtest`, membuat tabel dan relasi, serta membaca dan mengubah isinya. Nama database dibuat acak untuk tiap pengujian. Tes mengabaikan `DB_NAME` aplikasi.
 
 ```sh
 npx playwright install chromium
 npm test
 ```
 
-`npm test` membangun frontend sebelum menjalankan Playwright. Suite menyiapkan server dan database sementara serta penyedia AI lokal tiruan. Alurnya mencakup analisis CV, pencocokan lowongan, validasi file, navigasi keyboard, tampilan ponsel, akses admin, pengelolaan model, dan fallback AI.
+`npm test` membangun frontend, menguji migrasi serta seeder, lalu menjalankan Playwright. Jalankan `npm run test:db` untuk menguji migrasi dan seeder saja. Suite menyiapkan server dan database sementara serta penyedia AI lokal tiruan. Alurnya mencakup analisis CV, pencocokan lowongan, validasi file, navigasi keyboard, tampilan ponsel, akses admin, pengelolaan model, dan fallback AI.
 
 Alur unggah dan struktur laporan mengacu pada pola penggunaan di [Enhancv](https://enhancv.com/resources/resume-checker/) dan [Cake](https://www.cake.me/ai-resume-checker). Format permintaan model mengikuti [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat) dan [Anthropic Messages](https://platform.claude.com/docs/en/api/messages).

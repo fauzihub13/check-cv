@@ -1,17 +1,18 @@
 import express from 'express';
 import multer from 'multer';
 import { rateLimit } from 'express-rate-limit';
+import { openStore } from './database.js';
 import { mountFrontend } from './frontend.js';
 import { analyze } from './analysis.js';
 import { DocumentError, MAX_FILE, readCV } from './documents.js';
 import { providerConfig, reviewWithProviders, saveProvider } from './providers.js';
 import {
-  createSession, encryptionKey, openStore, passwordMatches, providerList,
+  deleteProvider, encryptionKey, hasEnabledProvider, login, providerList,
   publicProvider, revokeSession, SESSION_AGE, sessionAdmin
 } from './store.js';
 
 const app = express();
-const db = openStore();
+const db = await openStore();
 const key = encryptionKey();
 const production = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT || 3000);
@@ -47,15 +48,15 @@ function sessionToken(req) {
   return req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
 }
 
-function requireAdmin(req, res, next) {
-  const admin = sessionAdmin(db, sessionToken(req));
+async function requireAdmin(req, res, next) {
+  const admin = await sessionAdmin(db, sessionToken(req));
   if (!admin) return res.status(401).json({ error: 'Masuk sebagai admin untuk melanjutkan.' });
   req.admin = admin;
   next();
 }
 
-app.get('/api/settings', (_req, res) => {
-  res.json({ aiAvailable: Boolean(key && providerList(db, true).length) });
+app.get('/api/settings', async (_req, res) => {
+  res.json({ aiAvailable: Boolean(key) && await hasEnabledProvider(db) });
 });
 
 app.post('/api/analyze', limit(20, 10 * 60_000), upload.single('cv'), async (req, res) => {
@@ -88,52 +89,50 @@ app.post('/api/analyze', limit(20, 10 * 60_000), upload.single('cv'), async (req
   });
 });
 
-app.post('/api/admin/login', limit(8, 15 * 60_000), parseJSON, (req, res) => {
+app.post('/api/admin/login', limit(8, 15 * 60_000), parseJSON, async (req, res) => {
   const { email, password } = req.body ?? {};
   if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || password.length > 128) {
     return res.status(400).json({ error: 'Isi email dan kata sandi yang valid.' });
   }
-  const admin = db.prepare('SELECT * FROM admins WHERE email = ?').get(email.trim().toLowerCase());
-  if (!passwordMatches(password, admin?.password_hash)) return res.status(401).json({ error: 'Email atau kata sandi salah.' });
-  revokeSession(db, sessionToken(req));
-  res.cookie(cookieName, createSession(db, admin.id), { ...cookieOptions, maxAge: SESSION_AGE });
-  res.json({ email: admin.email });
+  const session = await login(db, email.trim().toLowerCase(), password, sessionToken(req));
+  if (!session) return res.status(401).json({ error: 'Email atau kata sandi salah.' });
+  res.cookie(cookieName, session.token, { ...cookieOptions, maxAge: SESSION_AGE });
+  res.json({ email: session.email });
 });
 
 app.get('/api/admin/session', requireAdmin, (req, res) => res.json({ email: req.admin.email }));
-app.post('/api/admin/logout', requireAdmin, (req, res) => {
-  revokeSession(db, sessionToken(req));
+app.post('/api/admin/logout', requireAdmin, async (req, res) => {
+  await revokeSession(db, sessionToken(req));
   res.clearCookie(cookieName, cookieOptions).status(204).end();
 });
 
-app.get('/api/admin/providers', requireAdmin, (_req, res) => {
-  res.json({ providers: providerList(db).map(publicProvider), keyConfigured: Boolean(key) });
+app.get('/api/admin/providers', requireAdmin, async (_req, res) => {
+  const providers = await providerList(db);
+  res.json({ providers: providers.map(publicProvider), keyConfigured: Boolean(key) });
 });
 
-function findProvider(req) {
-  if (!/^\d{1,12}$/.test(req.params.id ?? '')) return null;
-  return db.prepare('SELECT * FROM providers WHERE id = ?').get(Number(req.params.id));
+function providerId(value) {
+  return /^\d{1,12}$/.test(value ?? '') ? Number(value) : null;
 }
 
-function writeProvider(req, res) {
-  const previous = req.method === 'PUT' ? findProvider(req) : null;
-  if (req.method === 'PUT' && !previous) return res.status(404).json({ error: 'Model tidak ditemukan.' });
+async function writeProvider(req, res) {
   if (!key) return res.status(503).json({ error: 'Konfigurasikan PROVIDER_ENCRYPTION_KEY terlebih dahulu.' });
-  const config = providerConfig(req.body, previous);
+  const updating = req.method === 'PUT';
+  const id = updating ? providerId(req.params.id) : undefined;
+  if (id === null) return res.status(404).json({ error: 'Model tidak ditemukan.' });
+  const config = providerConfig(req.body, updating);
   if (!config) return res.status(400).json({ error: 'Periksa nama, model, URL HTTPS, kunci API, dan prioritas.' });
-  const count = db.prepare('SELECT count(*) AS count FROM providers').get().count;
-  if (!previous && count >= 10) return res.status(409).json({ error: 'Maksimal 10 model dapat disimpan.' });
-  const id = saveProvider(db, config, previous, key);
-  const saved = db.prepare('SELECT * FROM providers WHERE id = ?').get(id);
-  res.status(previous ? 200 : 201).json(publicProvider(saved));
+  const saved = await saveProvider(db, config, id, key);
+  if (!saved && updating) return res.status(404).json({ error: 'Model tidak ditemukan.' });
+  if (!saved) return res.status(409).json({ error: 'Maksimal 10 model dapat disimpan.' });
+  res.status(updating ? 200 : 201).json(publicProvider(saved));
 }
 
 app.post('/api/admin/providers', requireAdmin, parseJSON, writeProvider);
 app.put('/api/admin/providers/:id', requireAdmin, parseJSON, writeProvider);
-app.delete('/api/admin/providers/:id', requireAdmin, (req, res) => {
-  const provider = findProvider(req);
-  if (!provider) return res.status(404).json({ error: 'Model tidak ditemukan.' });
-  db.prepare('DELETE FROM providers WHERE id = ?').run(provider.id);
+app.delete('/api/admin/providers/:id', requireAdmin, async (req, res) => {
+  const deleted = await deleteProvider(db, providerId(req.params.id));
+  if (!deleted) return res.status(404).json({ error: 'Model tidak ditemukan.' });
   res.status(204).end();
 });
 

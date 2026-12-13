@@ -10,7 +10,7 @@ export default defineConfig({
     })
   },
   webServer: {
-    command: 'node test/server.js',
+    command: 'node --env-file-if-exists=.env.test.local test/server.js',
     url: 'http://127.0.0.1:43619',
     gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 }
   }
