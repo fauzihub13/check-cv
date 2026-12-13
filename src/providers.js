@@ -41,16 +41,115 @@ export async function saveProvider(db, config, id, key) {
   });
 }
 
-function parseReview(text) {
-  if (typeof text !== 'string') return null;
-  const json = text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
-  const { score, summary, improvements } = JSON.parse(json);
-  const valid = (value, limit) => typeof value === 'string' && value.trim() && value.length <= limit;
-  if (!Number.isInteger(score) || score < 1 || score > 100 || !valid(summary, 500) ||
-      !Array.isArray(improvements) || improvements.length > 10 ||
-      !improvements.every(item => item && valid(item.label, 100) && valid(item.quote, 400) &&
-        valid(item.replacement, 800) && valid(item.reason, 600))) return null;
-  return { score, summary, improvements: improvements.map(({ label, quote, replacement, reason }) => ({ label, quote, replacement, reason })) };
+function extractAnswerText(result, anthropic) {
+  if (anthropic) {
+    if (!Array.isArray(result?.content)) return '';
+    return result.content.filter(part => part?.type === 'text' && typeof part.text === 'string').map(part => part.text).join('');
+  }
+  const content = result?.choices?.[0]?.message?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map(part => (typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : ''))
+      .join('');
+  }
+  return '';
+}
+
+function extractBalancedJson(text) {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+function clampString(value, limit) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.length > limit ? trimmed.slice(0, limit - 1).trimEnd() + '…' : trimmed;
+}
+
+export function parseReview(text) {
+  if (typeof text !== 'string' || !text.trim()) {
+    return { review: null, error: 'Konten teks respons AI kosong.' };
+  }
+  const withoutThink = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const candidates = [];
+  const fenced = withoutThink.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fenced?.[1]) {
+    const inner = fenced[1].trim();
+    candidates.push(inner);
+    const balancedInner = extractBalancedJson(inner);
+    if (balancedInner && balancedInner !== inner) candidates.push(balancedInner);
+  }
+  const balanced = extractBalancedJson(withoutThink);
+  if (balanced) candidates.push(balanced);
+
+  if (!candidates.length) {
+    return { review: null, error: `Konten AI tidak memuat objek JSON utuh (${withoutThink.length} karakter).` };
+  }
+  let parsed;
+  for (const candidate of candidates) {
+    try {
+      parsed = JSON.parse(candidate);
+      break;
+    } catch {
+      // Try next extracted JSON candidate.
+    }
+  }
+  if (parsed === undefined) {
+    return { review: null, error: `JSON dari konten AI tidak valid (${candidates[0].length} karakter).` };
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    return { review: null, error: 'Objek JSON AI tidak valid.' };
+  }
+  const rawScore = parsed.score;
+  const score = typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.round(rawScore) : NaN;
+  if (!Number.isInteger(score) || score < 1 || score > 100) {
+    return { review: null, error: 'Field score AI tidak valid (harus angka 1-100).' };
+  }
+  const cleanSummary = clampString(parsed.summary, 500);
+  if (!cleanSummary) {
+    return { review: null, error: 'Field summary AI kosong atau tidak valid.' };
+  }
+  if (!Array.isArray(parsed.improvements)) {
+    return { review: null, error: 'Field improvements AI bukan array.' };
+  }
+  const cleanImprovements = [];
+  for (const item of parsed.improvements.slice(0, 10)) {
+    if (!item || typeof item !== 'object') {
+      return { review: null, error: 'Item improvements AI tidak valid.' };
+    }
+    const label = clampString(item.label, 100);
+    const quote = clampString(item.quote, 400);
+    const replacement = clampString(item.replacement, 800);
+    const reason = clampString(item.reason, 600);
+    if (!label || !quote || !replacement || !reason) {
+      return { review: null, error: 'Item improvements AI kekurangan label/quote/replacement/reason.' };
+    }
+    cleanImprovements.push({ label, quote, replacement, reason });
+  }
+  return { review: { score, summary: cleanSummary, improvements: cleanImprovements }, error: null };
 }
 
 // Split the CV text into plain/highlighted segments at each improvement quote.
@@ -163,7 +262,25 @@ export async function testProviderConnection({ protocol, baseUrl, model, apiKey 
         message: snippet || 'Endpoint mengembalikan HTTP ' + response.status + '.',
       };
     }
-    const result = await response.json();
+    const rawBody = await response.text();
+    let result;
+    try {
+      result = JSON.parse(rawBody);
+    } catch {
+      const contentType = sanitizeText(response.headers.get('content-type') || 'unknown', 60);
+      const hint = /^\s*data:/i.test(rawBody)
+        ? 'stream SSE'
+        : /^\s*</.test(rawBody)
+          ? 'HTML/XML'
+          : `${rawBody.length} byte`;
+      return {
+        ok: false,
+        status: 'invalid_response',
+        httpStatus: response.status,
+        durationMs,
+        message: `Body HTTP bukan JSON (${contentType}, ${hint}).`,
+      };
+    }
     const validShape = anthropic ? Array.isArray(result?.content) : Array.isArray(result?.choices);
     if (!validShape) {
       return {
@@ -270,7 +387,7 @@ export async function reviewWithProviders(db, key, { cv, mode, job, rules }, sig
       const subq = !anthropic && new URL(provider.base_url).hostname === 'api.subq.ai';
       const headers = anthropic ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' } : { Authorization: 'Bearer ' + apiKey };
       const payload = anthropic
-        ? { model: provider.model, max_tokens: 1800, system, messages: [{ role: 'user', content }] }
+        ? { model: provider.model, max_tokens: 4096, system, messages: [{ role: 'user', content }] }
         : { model: provider.model, ...(subq && { reasoning_effort: 'low' }), messages: [{ role: 'system', content: system }, { role: 'user', content }] };
       const response = await fetch(provider.base_url + (anthropic ? '/messages' : '/chat/completions'), {
         method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
@@ -286,9 +403,27 @@ export async function reviewWithProviders(db, key, { cv, mode, job, rules }, sig
         });
         continue;
       }
-      const result = await response.json();
-      const answer = anthropic ? result.content?.filter(part => part.type === 'text').map(part => part.text).join('') : result.choices?.[0]?.message?.content;
-      const review = parseReview(answer);
+      const rawBody = await response.text();
+      let result;
+      try {
+        result = JSON.parse(rawBody);
+      } catch {
+        const contentType = sanitizeText(response.headers.get('content-type') || 'unknown', 60);
+        const hint = /^\s*data:/i.test(rawBody)
+          ? 'stream SSE'
+          : /^\s*</.test(rawBody)
+            ? 'HTML/XML'
+            : `${rawBody.length} byte`;
+        attempts.push({
+          provider: provider.name, protocol: provider.protocol, model: provider.model,
+          status: 'invalid_response', httpStatus: response.status, durationMs: Date.now() - startedAt,
+          error: `Body HTTP bukan JSON (${contentType}, ${hint}).`
+        });
+        continue;
+      }
+      const finishReason = anthropic ? result?.stop_reason : result?.choices?.[0]?.finish_reason;
+      const answer = extractAnswerText(result, anthropic);
+      const { review, error: parseError } = parseReview(answer);
       if (review) {
         attempts.push({
           provider: provider.name, protocol: provider.protocol, model: provider.model,
@@ -297,10 +432,11 @@ export async function reviewWithProviders(db, key, { cv, mode, job, rules }, sig
         });
         return { review, attempts, aiStatus: 'success', provider: lastProvider };
       }
+      const suffix = finishReason ? ` (finish_reason: ${finishReason})` : '';
       attempts.push({
         provider: provider.name, protocol: provider.protocol, model: provider.model,
         status: 'invalid_response', httpStatus: response.status, durationMs: Date.now() - startedAt,
-        error: 'Format respons AI tidak sesuai rubrik JSON.'
+        error: sanitizeText((parseError || 'Format respons AI tidak sesuai rubrik JSON.') + suffix, 200)
       });
     } catch (error) {
       const durationMs = Date.now() - startedAt;
