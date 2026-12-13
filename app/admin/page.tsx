@@ -5,7 +5,7 @@ import './admin.css';
 
 export const metadata: Metadata = {
   title: 'Admin · Periksa CV',
-  robots: { index: false },
+  robots: { index: false, follow: false },
 };
 
 export default function AdminPage() {

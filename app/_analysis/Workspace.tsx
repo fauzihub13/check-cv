@@ -28,7 +28,7 @@ export default function Workspace() {
         <PixelBackground />
         <div className="shell hero-grid">
           <div className="intro">
-            <p className="eyebrow">Evaluasi teks CV · Skor 1 sampai 100</p>
+            <p className="eyebrow">Cek CV ATS gratis · Skor 1 sampai 100</p>
             <h1 id="title">Cek CV sebelum melamar<span>.</span></h1>
             <p className="lead">
               Dapatkan skor 1–100 dan saran perbaikan untuk CV Anda, atau cek kecocokannya dengan lowongan yang dituju.
