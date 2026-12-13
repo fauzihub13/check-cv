@@ -61,19 +61,30 @@ export async function reviewWithProviders(db, key, { cv, mode, job, rules }, sig
     'Hasilkan hanya JSON dengan score (integer 1–100), summary (maks. 500 karakter), dan improvements (array maks. 8 objek dengan label maks. 100 dan advice maks. 600 karakter).'
   ].join(' ');
   const content = JSON.stringify({ mode, cv: cv.slice(0, 16_000), job, rules });
-  for (const provider of await providerList(db, true)) {
-    if (signal.aborted) return null;
+  const providers = await providerList(db, true);
+  // Reasoning models need far longer than plain chat models to score a CV, so
+  // the budget is generous: 120s total, at least 60s for any single attempt.
+  const deadline = Date.now() + 120_000;
+  for (let index = 0; index < providers.length; index++) {
+    const remaining = deadline - Date.now();
+    if (signal.aborted || remaining <= 0) return null;
+    const provider = providers[index];
+    const attemptMs = Math.min(remaining, Math.max(60_000, Math.ceil(remaining / (providers.length - index))));
     try {
       const apiKey = decryptKey(provider.key_cipher, key);
       const anthropic = provider.protocol === 'anthropic';
+      // SubQ Savant defaults to high reasoning effort; its docs recommend low
+      // for latency-sensitive requests. Scoped to its host so other providers
+      // never receive a parameter they may reject.
+      const subq = !anthropic && new URL(provider.base_url).hostname === 'api.subq.ai';
       const headers = anthropic ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' } : { Authorization: 'Bearer ' + apiKey };
       const payload = anthropic
         ? { model: provider.model, max_tokens: 1800, system, messages: [{ role: 'user', content }] }
-        : { model: provider.model, messages: [{ role: 'system', content: system }, { role: 'user', content }] };
+        : { model: provider.model, ...(subq && { reasoning_effort: 'low' }), messages: [{ role: 'system', content: system }, { role: 'user', content }] };
       const response = await fetch(provider.base_url + (anthropic ? '/messages' : '/chat/completions'), {
         method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload), redirect: 'error',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(6500)])
+        signal: AbortSignal.any([signal, AbortSignal.timeout(attemptMs)])
       });
       if (!response.ok) {
         await response.body?.cancel();

@@ -76,8 +76,9 @@ app.post('/api/analyze', limit(20, 10 * 60_000), upload.single('cv'), async (req
   if (ai === 'true') {
     const abort = new AbortController();
     res.on('close', () => abort.abort());
-    review = await reviewWithProviders(db, key, { cv, mode, job, rules },
-      AbortSignal.any([abort.signal, AbortSignal.timeout(24_000)]));
+    // The overall AI time budget lives in reviewWithProviders; this signal
+    // only cancels the attempt when the client disconnects.
+    review = await reviewWithProviders(db, key, { cv, mode, job, rules }, abort.signal);
   }
   if (res.destroyed) return;
   res.json({
