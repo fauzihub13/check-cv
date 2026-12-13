@@ -165,6 +165,9 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await expect(publicPage.getByText('Analisis dari Anthropic.')).toBeVisible();
   await expect(publicPage.locator('#score')).toHaveText('85');
   await expect(publicPage.getByText('Rincikan proyek')).toBeVisible();
+  await expect(publicPage.locator('#result .cv-text mark')).toContainText('Membuat dashboard visualisasi data dengan SQL, Python, Excel dan Tableau.');
+  await expect(publicPage.getByText(/Diganti menjadi:/)).toBeVisible();
+  await expect(publicPage.getByText(/Kalimat lama hanya menyebut alat/)).toBeVisible();
 
   await page.reload();
   await page.getByRole('button', { name: 'Edit Provider utama' }).click();

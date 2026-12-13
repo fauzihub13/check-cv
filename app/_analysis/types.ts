@@ -1,10 +1,21 @@
 export type Mode = 'review' | 'match';
 export type Check = { label: string; weight: number; met: boolean };
 
+export type Improvement = {
+  label: string;
+  advice?: string;
+  quote?: string;
+  replacement?: string;
+  reason?: string;
+};
+
+export type CvSegment = { text: string; correction?: number };
+
 export type Report = {
   score: number;
   summary: string;
-  improvements: { label: string; advice: string }[];
+  improvements: Improvement[];
+  annotatedCv?: CvSegment[];
   aiFallback: boolean;
 } & (
   | { source: 'rules' }

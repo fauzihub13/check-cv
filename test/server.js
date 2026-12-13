@@ -33,7 +33,12 @@ const mock = createServer(async (req, res) => {
     const review = JSON.stringify(payload.model === 'invalid' ? { score: 101 } : {
       score: 88,
       summary: anthropic ? 'Analisis dari Anthropic.' : 'Analisis dari OpenAI.',
-      improvements: [{ label: 'Rincikan proyek', advice: 'Sebutkan skala proyek SQL secara spesifik.' }]
+      improvements: [{
+        label: 'Rincikan proyek',
+        quote: 'Membuat dashboard visualisasi data dengan SQL, Python, Excel dan Tableau.',
+        replacement: 'Membuat dashboard visualisasi data SQL dan Tableau yang dipakai tim untuk memantau laporan mingguan.',
+        reason: 'Kalimat lama hanya menyebut alat tanpa konteks pemakaian atau dampaknya.'
+      }]
     });
     res.end(JSON.stringify(anthropic ? { content: [{ type: 'text', text: review }] } : {
       choices: [{ message: { content: review } }]

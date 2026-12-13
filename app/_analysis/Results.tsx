@@ -41,6 +41,22 @@ export default function Results({ report }: { report: Report }) {
       {report.aiFallback && (
         <p id="fallback" className="notice">AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.</p>
       )}
+      {report.annotatedCv?.length ? (
+        <div className="highlighted-cv">
+          <h3 id="cv-highlight-title">Naskah CV dengan sorotan</h3>
+          <p className="cv-hint">
+            Bagian berwarna stabilo adalah potongan CV yang perlu diperbaiki. Angka di sorotan menunjuk
+            nomor koreksi yang sama pada daftar saran perbaikan di bawah.
+          </p>
+          <div className="cv-text" aria-labelledby="cv-highlight-title">
+            {report.annotatedCv.map((segment, index) => segment.correction === undefined ? (
+              <span key={index}>{segment.text}</span>
+            ) : (
+              <mark key={index} className="cv-mark">{segment.text}<sup>{segment.correction + 1}</sup></mark>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div id="details">
         {report.mode === 'review' ? <Criteria checks={report.checks} /> : (
           <>
@@ -54,8 +70,14 @@ export default function Results({ report }: { report: Report }) {
         <h3>Saran perbaikan</h3>
         {report.improvements.length ? (
           <ol id="recommendations">
-            {report.improvements.map(({ label, advice }) => (
-              <li key={label}><strong>{label}</strong><p>{advice}</p></li>
+            {report.improvements.map(({ label, advice, quote, replacement, reason }) => (
+              <li key={label}>
+                <strong>{label}</strong>
+                {quote && <blockquote className="correction-quote"><mark>{quote}</mark></blockquote>}
+                {replacement && <p><strong>Diganti menjadi:</strong> {replacement}</p>}
+                {reason && <p><strong>Alasan:</strong> {reason}</p>}
+                {advice && <p>{advice}</p>}
+              </li>
             ))}
           </ol>
         ) : <p id="no-recommendations">Semua kriteria dasar yang diperiksa sudah terpenuhi.</p>}

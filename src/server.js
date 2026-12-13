@@ -5,7 +5,7 @@ import { openStore } from './database.js';
 import { mountFrontend } from './frontend.js';
 import { analyze } from './analysis.js';
 import { DocumentError, MAX_FILE, readCV } from './documents.js';
-import { providerConfig, reviewWithProviders, saveProvider } from './providers.js';
+import { highlightQuotes, providerConfig, reviewWithProviders, saveProvider } from './providers.js';
 import {
   deleteProvider, encryptionKey, hasEnabledProvider, login, providerList,
   publicProvider, revokeSession, SESSION_AGE, sessionAdmin
@@ -73,20 +73,27 @@ app.post('/api/analyze', limit(20, 10 * 60_000), upload.single('cv'), async (req
   if (res.destroyed) return;
   const rules = analyze(cv, mode, job);
   let review = null;
+  let improvements = rules.improvements;
+  let annotatedCv;
   if (ai === 'true') {
     const abort = new AbortController();
     res.on('close', () => abort.abort());
     // The overall AI time budget lives in reviewWithProviders; this signal
     // only cancels the attempt when the client disconnects.
     review = await reviewWithProviders(db, key, { cv, mode, job, rules }, abort.signal);
+    if (review) {
+      improvements = [...new Map([...review.improvements, ...rules.improvements].map(item => [item.label, item])).values()].slice(0, 10);
+      annotatedCv = highlightQuotes(cv.slice(0, 16_000), improvements) ?? undefined;
+    }
   }
   if (res.destroyed) return;
   res.json({
     ...rules, mode, source: review ? 'hybrid' : 'rules', aiFallback: ai === 'true' && !review,
+    improvements,
+    ...(annotatedCv && { annotatedCv }),
     ...(review && { rulesScore: rules.score, aiScore: review.score,
       score: Math.round(rules.score * 0.4 + review.score * 0.6),
-      summary: review.summary,
-      improvements: [...new Map([...review.improvements, ...rules.improvements].map(item => [item.label, item])).values()].slice(0, 10) })
+      summary: review.summary })
   });
 });
 

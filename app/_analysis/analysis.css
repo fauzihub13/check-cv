@@ -175,6 +175,19 @@ meter::-moz-meter-bar { background: var(--primary); }
 .improvements li + li { margin-top: 16px; }
 .improvements p { color: var(--muted); margin-top: 4px; }
 .improvements strong { font-weight: 600; }
+.highlighted-cv { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.cv-hint { color: var(--muted); font-size: .875rem; margin-top: 6px; }
+.cv-text {
+  margin-top: 16px; padding: 20px; background: var(--neutral); border: 1px solid var(--line);
+  border-radius: 8px; font-size: .9375rem; line-height: 1.65; white-space: pre-wrap;
+  overflow-wrap: anywhere; max-height: 520px; overflow: auto;
+}
+.cv-text mark, .correction-quote mark {
+  background: #ffe58a; color: inherit; padding: 1px 2px; border-radius: 3px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.cv-text sup { font-size: .65em; font-weight: 700; color: #8a6100; margin-left: 2px; }
+.correction-quote { margin: 8px 0 2px; padding-left: 12px; border-left: 3px solid #e8b800; }
 
 @media (max-width: 920px) {
   .workspace-stage { padding-inline: 32px; }
