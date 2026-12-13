@@ -16,9 +16,17 @@ export function Score({ score, label, source }: ScoreProps) {
   );
 }
 
-export function Keywords({ title, words }: { title: string; words: string[] }) {
+export function Keywords({
+  title,
+  words,
+  variant,
+}: {
+  title: string;
+  words: string[];
+  variant?: 'matched' | 'missing';
+}) {
   return (
-    <div className="keyword-group">
+    <div className={variant ? 'keyword-group keyword-' + variant : 'keyword-group'}>
       <h4>{title}</h4>
       {words.length ? (
         <ul className="chips">{words.map(word => <li key={word}>{word}</li>)}</ul>

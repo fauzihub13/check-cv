@@ -24,21 +24,36 @@ export default function Workspace() {
 
   return (
     <>
-      <div className="workspace-stage">
+      <section className="workspace-stage" aria-labelledby="title">
         <PixelBackground />
-        <section className="intro" aria-labelledby="title">
-          <h1 id="title">Cek CV sebelum melamar<span>.</span></h1>
-          <p className="lead">Dapatkan skor 1–100 dan saran perbaikan untuk CV Anda, atau cek kecocokannya dengan lowongan yang dituju.</p>
-        </section>
-        <AnalysisForm aiAvailable={aiAvailable} onReport={setReport} />
-        <p className="privacy">
-          <svg className="icon" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M12 2.5 4 6v5c0 5 3 8 8 10.5C17 19 20 16 20 11V6z" />
-            <path d="m8.5 12 2.5 2.5 4.5-5" />
-          </svg>
-          Tanpa login. Aplikasi tidak menyimpan file CV Anda.
-        </p>
-      </div>
+        <div className="shell hero-grid">
+          <div className="intro">
+            <p className="eyebrow">Evaluasi teks CV · Skor 1 sampai 100</p>
+            <h1 id="title">Cek CV sebelum melamar<span>.</span></h1>
+            <p className="lead">
+              Dapatkan skor 1–100 dan saran perbaikan untuk CV Anda, atau cek kecocokannya dengan lowongan yang dituju.
+            </p>
+            <dl className="hero-specs">
+              <div>
+                <dt>Format dokumen</dt>
+                <dd>PDF, DOC, atau DOCX hingga 5 MB</dd>
+              </div>
+              <div>
+                <dt>Dua mode analisis</dt>
+                <dd>Struktur kualitas CV dan kecocokan kata kunci lowongan</dd>
+              </div>
+            </dl>
+            <p className="privacy">
+              <svg className="icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 2.5 4 6v5c0 5 3 8 8 10.5C17 19 20 16 20 11V6z" />
+                <path d="m8.5 12 2.5 2.5 4.5-5" />
+              </svg>
+              <span>Tanpa login. Aplikasi tidak menyimpan file CV Anda.</span>
+            </p>
+          </div>
+          <AnalysisForm aiAvailable={aiAvailable} onReport={setReport} />
+        </div>
+      </section>
       {report && <Results report={report} />}
       <ScoringGuide aiAvailable={aiAvailable} />
     </>

@@ -81,11 +81,13 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
   return (
     <section className="panel analyzer" aria-label="Analisis CV">
       <form id="review-form" method="post" noValidate onSubmit={submit} aria-busy={busy}>
-        <ModePicker name="mode" labels={modeLabels} value={mode} disabled={busy}
-          onChange={value => {
-            clearResult();
-            setMode(value);
-          }} />
+        <div className="analyzer-head">
+          <ModePicker name="mode" labels={modeLabels} value={mode} disabled={busy}
+            onChange={value => {
+              clearResult();
+              setMode(value);
+            }} />
+        </div>
         <div className="form-body">
           <FileUpload file={file} inputRef={fileInput} invalid={issue?.field === 'cv'} disabled={busy}
             onSelect={(value, message) => {
@@ -95,7 +97,10 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
             }} />
           {matching && (
             <div className="job-field" id="job-field">
-              <label className="field-label" htmlFor="job">Deskripsi lowongan</label>
+              <div className="field-header">
+                <label className="field-label" htmlFor="job">Deskripsi lowongan</label>
+                <span className="count" id="job-count">{job.length.toLocaleString('id-ID')} / 3.000</span>
+              </div>
               <p className="field-help" id="job-help">Tempel tanggung jawab dan kualifikasi dari lowongan.</p>
               <textarea id="job" name="job" ref={jobInput} rows={5} maxLength={3000} value={job} disabled={busy}
                 aria-describedby="job-help job-count" aria-invalid={issue?.field === 'job' || undefined}
@@ -103,7 +108,6 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
                   clearResult();
                   setJob(event.target.value);
                 }} />
-              <span className="count" id="job-count">{job.length.toLocaleString('id-ID')} / 3.000</span>
             </div>
           )}
           {aiAvailable && (

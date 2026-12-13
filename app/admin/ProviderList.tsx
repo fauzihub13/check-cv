@@ -9,15 +9,23 @@ type ListProps = ProviderSettings & {
 export default function ProviderList({ providers, keyConfigured, busy, onEdit, onDelete }: ListProps) {
   return (
     <section className="panel" aria-labelledby="models-title">
-      <h2 id="models-title">Daftar model</h2>
+      <div className="admin-panel-head">
+        <h2 id="models-title">Daftar model</h2>
+        <span className="model-count">{providers.length} / 10</span>
+      </div>
       {!providers.length && <p id="empty">Belum ada model tersimpan.</p>}
       <ul className="models" id="models">
         {providers.map(provider => (
           <li key={provider.id}>
-            <strong>{provider.name}</strong>
-            <p>{provider.model}</p>
+            <div className="model-row-head">
+              <strong>{provider.name}</strong>
+              <span className={provider.enabled ? 'model-state active' : 'model-state'}>
+                {provider.enabled ? 'Aktif' : 'Nonaktif'}
+              </span>
+            </div>
+            <p className="model-id">{provider.model}</p>
             <small>
-              {provider.protocol === 'openai' ? 'OpenAI' : 'Anthropic'} · Prioritas {provider.priority} · {provider.enabled ? 'Aktif' : 'Nonaktif'}
+              {provider.protocol === 'openai' ? 'OpenAI' : 'Anthropic'} · Prioritas {provider.priority}
             </small>
             <div className="actions">
               <button className="secondary" type="button" aria-label={'Edit ' + provider.name}
