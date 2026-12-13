@@ -5,3 +5,8 @@
 /.env
 /playwright-report/
 /test-results/
+/.next/
+/out/
+/next-env.d.ts
+*.tsbuildinfo
+/.env*.local

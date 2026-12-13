@@ -1,7 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { rateLimit } from 'express-rate-limit';
-import { fileURLToPath } from 'node:url';
+import { mountFrontend } from './frontend.js';
 import { analyze } from './analysis.js';
 import { DocumentError, MAX_FILE, readCV } from './documents.js';
 import { providerConfig, reviewWithProviders, saveProvider } from './providers.js';
@@ -14,7 +14,8 @@ const app = express();
 const db = openStore();
 const key = encryptionKey();
 const production = process.env.NODE_ENV === 'production';
-const webRoot = fileURLToPath(new URL('../public/', import.meta.url));
+const port = Number(process.env.PORT || 3000);
+const hostname = process.env.HOST || '127.0.0.1';
 const parseJSON = express.json({ limit: '16kb' });
 const upload = multer({ limits: { fileSize: MAX_FILE, files: 1, fields: 3, fieldSize: 12_000, parts: 5 } });
 const cookieOptions = { httpOnly: true, secure: production, sameSite: 'strict', path: '/' };
@@ -137,8 +138,7 @@ app.delete('/api/admin/providers/:id', requireAdmin, (req, res) => {
 });
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint tidak ditemukan.' }));
-app.get('/admin', (_req, res) => res.set('Cache-Control', 'no-store').sendFile(webRoot + 'admin.html'));
-app.use(express.static(webRoot, { dotfiles: 'deny' }));
+await mountFrontend(app, { dev: process.argv.includes('--dev'), port, hostname });
 app.use((_req, res) => res.status(404).type('text').send('Halaman tidak ditemukan.'));
 app.use((error, _req, res, _next) => {
   if (res.headersSent || res.destroyed) return;
@@ -151,4 +151,4 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: 'Analisis tidak dapat diproses. Coba lagi beberapa saat.' });
 });
 
-app.listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1');
+app.listen(port, hostname);

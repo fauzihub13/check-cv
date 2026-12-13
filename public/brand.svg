@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30" fill="#087a46">
+  <path id="check" d="M0 10h8.3l4.2 4.3L22 0h8.7L15.7 21H9.3Z"/>
+  <use href="#check" x="1" y="9"/>
+</svg>

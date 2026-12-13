@@ -4,15 +4,26 @@ Aplikasi Bahasa Indonesia untuk menilai kualitas CV dan mencocokkan CV dengan lo
 
 ## Menjalankan aplikasi
 
-Butuh Node.js 24 atau lebih baru.
+Butuh Node.js 24 atau lebih baru. Frontend menggunakan Next.js App Router dan TypeScript. Express melayani frontend dan API pada alamat yang sama.
 
 ```sh
 npm ci
 cp .env.example .env
-npm start
+npm run dev
 ```
 
 Buka http://127.0.0.1:3000. Skor dan saran dasar langsung tersedia. PDF hasil pindai perlu dikonversi menjadi dokumen dengan teks yang dapat disalin terlebih dahulu.
+
+## Build dan produksi
+
+```sh
+npm run build
+npm start
+```
+
+Next.js mengekspor halaman publik dan admin ke `out/`. Sertakan direktori ini bersama `src/` dan dependensi aplikasi saat deployment. Jalankan ulang build dan mulai ulang server setelah mengubah frontend. Express membaca HTML hasil build saat mulai untuk menetapkan kebijakan eksekusi skrip tiap halaman.
+
+Komponen bersama berada di `app/_components/`, alur pemeriksaan di `app/_analysis/`, contoh dan FAQ di `app/_guide/`, serta panel admin di `app/admin/`. Gunakan `app/globals.css` untuk tema dan kontrol bersama. Gaya tiap fitur berada di direktori fiturnya.
 
 ## Admin dan penyedia AI
 
@@ -33,6 +44,6 @@ npx playwright install chromium
 npm test
 ```
 
-Suite menyiapkan server dan database sementara serta penyedia AI lokal tiruan. Alurnya mencakup analisis CV, pencocokan lowongan, validasi file, navigasi keyboard, tampilan ponsel, akses admin, pengelolaan model, dan fallback AI.
+`npm test` membangun frontend sebelum menjalankan Playwright. Suite menyiapkan server dan database sementara serta penyedia AI lokal tiruan. Alurnya mencakup analisis CV, pencocokan lowongan, validasi file, navigasi keyboard, tampilan ponsel, akses admin, pengelolaan model, dan fallback AI.
 
 Alur unggah dan struktur laporan mengacu pada pola penggunaan di [Enhancv](https://enhancv.com/resources/resume-checker/) dan [Cake](https://www.cake.me/ai-resume-checker). Format permintaan model mengikuti [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat) dan [Anthropic Messages](https://platform.claude.com/docs/en/api/messages).

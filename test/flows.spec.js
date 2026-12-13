@@ -62,7 +62,7 @@ test('CV PDF tanpa login, laporan kriteria, dan reset hasil', async ({ page }) =
   await page.goto('/');
   await expect(page.getByLabel('Gunakan AI')).toBeHidden();
   await page.getByRole('button', { name: 'Analisis CV' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Pilih file CV terlebih dahulu.');
+  await expect(page.locator('#review-form').getByRole('alert')).toHaveText('Pilih file CV terlebih dahulu.');
   await expect(page.getByLabel('File CV')).toBeFocused();
   await page.getByLabel('File CV').setInputFiles(pdfFile);
   await expect(page.getByText('rina.pdf')).toBeVisible();
@@ -87,7 +87,7 @@ test('DOCX dicocokkan dengan lowongan melalui drag and drop pada ponsel', async 
   }, { bytes: [...docxFile.buffer], name: docxFile.name, type: docxFile.mimeType });
   await page.locator('#drop').dispatchEvent('drop', { dataTransfer: transfer });
   await page.getByRole('button', { name: 'Cocokkan CV' }).click();
-  await expect(page.getByRole('alert')).toContainText('minimal 30 karakter');
+  await expect(page.locator('#review-form').getByRole('alert')).toContainText('minimal 30 karakter');
   await page.getByLabel('Deskripsi lowongan').fill(job);
   await page.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kecocokan' })).toBeVisible();
@@ -143,7 +143,7 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Kata sandi').fill('salah');
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText('Email atau kata sandi salah.');
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Email atau kata sandi salah.');
   await login(page);
   const primary = { name: 'Provider utama', protocol: 'openai', model: 'offline', apiKey: 'test-openai-key', priority: 1 };
   const backup = { name: 'Provider cadangan', protocol: 'anthropic', model: 'healthy', apiKey: 'test-anthropic-key', priority: 2 };

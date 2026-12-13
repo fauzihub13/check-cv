@@ -1,0 +1,23 @@
+.admin-main { padding: clamp(30px, 5vw, 64px) clamp(18px, 4vw, 48px); }
+.admin-main > .notice, .admin-main > .error { margin: 0 0 16px; }
+.login { max-width: 448px; margin: 5vh auto 0; }
+.admin-main .panel { padding: clamp(20px, 3vw, 32px); }
+.admin-main h2 { font-size: 1.45rem; margin-bottom: 20px; }
+.login h1 { margin-bottom: 28px; }
+.login .primary { margin-top: 24px; width: 100%; }
+.admin-main .field-label { margin: 16px 0 6px; }
+#account, .dashboard-copy, #empty { color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+#account { font: .875rem var(--mono); }
+.admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; margin-top: 28px; }
+.models li { padding: 18px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.models p { margin: 4px 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.models .secondary { font-size: .875rem; min-height: 44px; padding: 8px 16px; }
+
+@media (max-width: 920px) {
+  .admin-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .admin-main { padding-inline: 12px; }
+  .dashboard-heading { flex-wrap: wrap; }
+}

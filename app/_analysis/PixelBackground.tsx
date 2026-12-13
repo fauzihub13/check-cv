@@ -1,8 +1,8 @@
-const canvas = document.getElementById('signal');
-const context = canvas.getContext('2d');
+import { useEffect, useRef } from 'react';
 
 // Fixed seed keeps the same tiles in place when the form changes height.
-function drawSignal() {
+function drawSignal(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext('2d');
   const { clientWidth: width, clientHeight: height } = canvas;
   if (!context || !width || !height) return;
   const scale = Math.min(window.devicePixelRatio, 2);
@@ -32,4 +32,16 @@ function drawSignal() {
   }
 }
 
-new ResizeObserver(drawSignal).observe(canvas);
+export default function PixelBackground() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const observer = new ResizeObserver(() => drawSignal(canvas));
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
+
+  return <canvas id="signal" ref={ref} aria-hidden="true" />;
+}

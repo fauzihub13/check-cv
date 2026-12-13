@@ -6,20 +6,30 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "node --env-file-if-exists=.env src/server.js --dev",
+    "build": "next build",
     "start": "node --env-file-if-exists=.env src/server.js",
     "seed:admin": "node --env-file-if-exists=.env src/seed.js",
+    "pretest": "npm run build",
     "test": "playwright test"
   },
   "dependencies": {
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
     "multer": "^2.1.1",
+    "next": "^16.5.1",
     "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "word-extractor": "^1.0.4",
     "yauzl": "^3.2.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
-    "fflate": "^0.8.2"
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "fflate": "^0.8.2",
+    "typescript": "^7.0.2"
   }
 }

@@ -1,0 +1,105 @@
+.method { --inset: clamp(32px, 5vw, 64px); }
+.guide-header { text-align: center; padding: 48px 24px 32px; }
+.guide-header p { margin: 14px auto 24px; max-width: 52ch; text-wrap: balance; color: var(--muted); }
+.example-picker {
+  display: inline-flex;
+  background: #edf0f1;
+  padding: 4px;
+  border-radius: 9px;
+  gap: 4px;
+  max-width: 100%;
+}
+.example-picker label { position: relative; display: flex; }
+.example-picker input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.example-picker span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 20px;
+  font-size: .9375rem;
+  line-height: 1.25;
+  font-weight: 500;
+  color: var(--muted);
+}
+.example-picker input:checked + span { background: #fff; color: var(--hover); border-color: var(--border); box-shadow: 0 1px 2px #1018280d; }
+.example-picker input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 1px; }
+.example-picker label:hover span { color: var(--ink); }
+.example, .faq {
+  display: grid;
+  gap: var(--inset);
+  padding: var(--inset);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+}
+.example { border-top: 1px solid var(--line); }
+.explanation h3 { font-size: 1.45rem; }
+.explanation p + h3, .explanation h4 { margin-top: 28px; }
+.explanation p, .sample-report p:not(.score), .questions p { color: var(--muted); line-height: 1.6; }
+.explanation p, .sample-report h4 + p { margin-top: 10px; }
+.explanation blockquote {
+  margin: 10px 0 0;
+  padding: 18px 20px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  background: #edf7f1;
+  color: #124b34;
+  border-radius: 8px;
+}
+.sample-report { padding: clamp(20px, 2.5vw, 32px); }
+.sample-report .score { margin-top: 18px; }
+.sample-report .score strong { font-size: 3rem; }
+.sample-report meter { margin-block: 6px; }
+.sample-report table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: .9375rem; }
+.sample-report th, .sample-report td { text-align: left; padding: 9px 0; font-weight: 500; }
+.sample-report thead, .sample-report small { font-size: .8125rem; color: var(--muted); }
+.sample-report small { display: block; font-weight: 400; }
+.sample-report tr > :last-child { text-align: right; }
+.sample-report td { font: .8125rem var(--mono); white-space: nowrap; padding-left: 8px; }
+.sample-report tbody tr { border-top: 1px solid var(--line); }
+.sample-report h4 { margin-top: 22px; }
+.sample-report .chips li { font-size: .875rem; }
+.ai-method { padding: 18px var(--inset); border-top: 1px solid var(--line); color: var(--muted); }
+.faq { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); background: white; }
+.faq h2 { padding-top: 12px; }
+.questions details + details { border-top: 1px solid var(--line); }
+.questions summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-block: 18px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary::after {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat,
+              linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat;
+}
+.questions details[open] summary::after { background-size: 100% 1.5px, 0 0; }
+.questions summary:hover, .questions details[open] summary { color: var(--hover); }
+.questions p { padding-bottom: 22px; max-width: 65ch; }
+
+@media (max-width: 920px) {
+  .example, .faq { grid-template-columns: 1fr; gap: 24px; }
+  .faq h2 { padding-top: 0; }
+}
+@media (max-width: 700px) {
+  .method { --inset: 18px; }
+  .guide-header { padding: 32px var(--inset) 22px; }
+  .example-picker span { padding: 6px 10px; font-size: .875rem; }
+  .example, .faq { padding-block: 28px; }
+  .explanation h3 { font-size: 1.25rem; }
+  .sample-report { padding: 16px; }
+  .faq { gap: 10px; }
+  .questions summary { font-size: 1rem; }
+}
