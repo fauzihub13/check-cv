@@ -188,9 +188,13 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await expect(page.getByRole('status')).toHaveText('Model tersimpan.');
   await publicPage.getByRole('radio', { name: 'Cocokkan lowongan' }).check();
   await publicPage.getByLabel('Deskripsi lowongan').fill(job);
+  await publicPage.getByLabel('Roasting CV', { exact: false }).check();
   await publicPage.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(publicPage.getByText('Analisis dari OpenAI.')).toBeVisible();
   await expect(publicPage.locator('#score')).toHaveText('81');
+  await expect(publicPage.locator('#roast-panel')).toBeVisible();
+  await expect(publicPage.locator('#roast-panel')).toContainText('AI ROAST');
+  await expect(publicPage.locator('#roast-panel')).toContainText('Power BI-nya ngilang ke mana bro?');
   await expect(publicPage.locator('#details').getByText('Dipetakan AI')).toBeVisible();
   await expect(publicPage.locator('#details').getByText('Kata kunci target lowongan')).toBeVisible();
   await expect(publicPage.locator('#details').getByText('Kata kunci di CV kamu')).toBeVisible();
@@ -205,6 +209,7 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await page.getByLabel('Aktif', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'Simpan model' }).click();
   await expect(page.getByRole('status')).toHaveText('Model tersimpan.');
+  await publicPage.getByLabel('Roasting CV', { exact: false }).uncheck();
   await publicPage.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(publicPage.getByText('AI sedang tidak tersedia.', { exact: false })).toBeVisible();
   await expect(publicPage.locator('#score')).toHaveText('71');
@@ -267,6 +272,37 @@ test('aturan format ATS memvalidasi tanggal, kebersihan teks, dan tanpa batas pa
   expect(atsCheck.met).toBe(false);
   expect(atsCheck.advice).toContain('simbol bintang');
   expect(atsCheck.advice).toContain('data pribadi');
+});
+
+test('roasting CV berjalan lewat API terpisah pada mode review dan match', async ({ page, request }) => {
+  const roastRequests = [];
+  page.on('request', req => {
+    if (req.url().endsWith('/api/roast')) roastRequests.push(req.method());
+  });
+
+  await page.goto('/');
+  await page.getByLabel('File CV').setInputFiles(pdfFile);
+  await page.getByLabel('Roasting CV', { exact: false }).check();
+  await page.getByRole('button', { name: 'Analisis CV' }).click();
+  await expect(page.locator('#score')).toHaveText('90');
+  await expect(page.locator('#roast-panel')).toBeVisible();
+  await expect(page.locator('#roast-panel')).toContainText('ATURAN ROAST');
+  await expect(page.locator('#roast-points li')).toHaveCount(1);
+  await expect(page.locator('#roast-closing')).toContainText('REAL TALK');
+  expect(roastRequests).toEqual(['POST']);
+
+  await page.getByRole('radio', { name: 'Cocokkan lowongan' }).check();
+  await page.getByLabel('Deskripsi lowongan').fill(job);
+  await page.getByRole('button', { name: 'Cocokkan CV' }).click();
+  await expect(page.locator('#score')).toHaveText('71');
+  await expect(page.locator('#roast-panel')).toContainText('ROAST // KECOCOKAN LOWONGAN');
+  await expect(page.locator('#roast-panel')).toContainText('power bi', { ignoreCase: true });
+  expect(roastRequests).toEqual(['POST', 'POST']);
+
+  const badMode = await request.post('/api/roast', { multipart: { mode: 'invalid', cv: pdfFile } });
+  expect(badMode.status()).toBe(400);
+  const shortJob = await request.post('/api/roast', { multipart: { mode: 'match', cv: pdfFile, job: 'Pendek' } });
+  expect(shortJob.status()).toBe(400);
 });
 
 test('maksimal 10 model saat beberapa permintaan disimpan bersamaan', async ({ request }) => {

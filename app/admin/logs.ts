@@ -3,7 +3,7 @@ import { request } from '../_lib/api';
 export type LogFilter = 'all' | 'ai_error' | 'ai_success' | 'error';
 
 export type AiAttempt = {
-  task?: 'review' | 'keywords';
+  task?: 'review' | 'keywords' | 'roast';
   provider: string;
   protocol: string;
   model: string;
@@ -26,7 +26,7 @@ export type AnalysisLog = {
   fileSize: number | null;
   jobChars: number | null;
   aiRequested: boolean;
-  source: 'rules' | 'hybrid' | 'none';
+  source: 'rules' | 'hybrid' | 'ai' | 'none';
   aiStatus: 'skipped' | 'success' | 'fallback' | 'unavailable' | 'aborted';
   aiProvider: string | null;
   aiModel: string | null;

@@ -40,3 +40,33 @@ export type Report = {
   | { mode: 'review'; checks: Check[] }
   | { mode: 'match'; matched: string[]; missing: string[]; keywordMapping?: KeywordMapping }
 );
+
+export type RoastHeat = 'Pedas' | 'Menohok' | 'Bakar';
+
+export type RoastPoint = {
+  topic: string;
+  roast: string;
+};
+
+export type RoastReport = {
+  mode: Mode;
+  source: 'ai' | 'rules';
+  aiFallback: boolean;
+  headline: string;
+  heatLevel: RoastHeat;
+  summary: string;
+  points: RoastPoint[];
+  closing: string;
+};
+
+export type RoastRequest = {
+  file: File;
+  mode: Mode;
+  job: string;
+};
+
+export type RoastState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'ready'; data: RoastReport }
+  | { status: 'error'; message: string };

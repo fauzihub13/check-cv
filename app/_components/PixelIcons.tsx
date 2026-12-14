@@ -83,3 +83,11 @@ export function PixelMoonIcon() {
     </svg>
   );
 }
+
+export function PixelFlameIcon() {
+  return (
+    <svg className="icon pixel-icon" aria-hidden="true" viewBox="0 0 16 16" shapeRendering="crispEdges">
+      <path fill="currentColor" d="M7 1h2v2H7V1ZM6 3h4v2H6V3ZM5 5h6v2H5V5ZM3 7h10v4H3V7Zm1 4h8v2H4v-2Zm2 2h4v2H6v-2Zm1-5h2v3H7V8Z" />
+    </svg>
+  );
+}

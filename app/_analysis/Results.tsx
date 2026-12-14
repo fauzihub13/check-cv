@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { PixelFlameIcon } from '../_components/PixelIcons';
 import { Keywords, Score } from '../_components/Score';
-import type { Check, KeywordMapStatus, KeywordMapping, Report } from './types';
+import type { Check, KeywordMapStatus, KeywordMapping, Report, RoastHeat, RoastState } from './types';
 
 function Criteria({ checks }: { checks: Check[] }) {
   return (
@@ -25,6 +26,12 @@ const mapStatusMeta: Record<KeywordMapStatus, { label: string; cls: string }> = 
   matched: { label: 'Cocok', cls: 'status-pill met' },
   partial: { label: 'Sebagian', cls: 'status-pill partial' },
   missing: { label: 'Belum ada', cls: 'status-pill unmet' },
+};
+
+const heatMeta: Record<RoastHeat, { label: string; cls: string }> = {
+  Pedas: { label: 'LEVEL: PEDAS', cls: 'roast-heat heat-pedas' },
+  Menohok: { label: 'LEVEL: MENOHOK', cls: 'roast-heat heat-menohok' },
+  Bakar: { label: 'LEVEL: BAKAR', cls: 'roast-heat heat-bakar' },
 };
 
 function KeywordMappingView({ mapping }: { mapping: KeywordMapping }) {
@@ -70,7 +77,97 @@ function KeywordMappingView({ mapping }: { mapping: KeywordMapping }) {
   );
 }
 
-export default function Results({ report }: { report: Report }) {
+function RoastPanel({ roast, onRetry }: { roast: RoastState; onRetry: () => void }) {
+  if (roast.status === 'idle') return null;
+
+  return (
+    <section className="roast-panel" id="roast-panel" aria-labelledby="roast-title">
+      <div className="roast-bar">
+        <span className="roast-bar-left">
+          <PixelFlameIcon />
+          <span>
+            {roast.status === 'loading'
+              ? 'ROAST // MEMANGGANG CV'
+              : roast.status === 'error'
+                ? 'ROAST // GAGAL'
+                : roast.data.mode === 'match'
+                  ? 'ROAST // KECOCOKAN LOWONGAN'
+                  : 'ROAST // KRITIK TAJAM CV'}
+          </span>
+        </span>
+        {roast.status === 'ready' && (
+          <span className="roast-bar-tags">
+            <span className={heatMeta[roast.data.heatLevel].cls}>
+              {heatMeta[roast.data.heatLevel].label}
+            </span>
+            <span className="source">{roast.data.source === 'ai' ? 'AI ROAST' : 'ATURAN ROAST'}</span>
+          </span>
+        )}
+      </div>
+
+      <div className="roast-body">
+        {roast.status === 'loading' && (
+          <div className="roast-loading" aria-live="polite">
+            <h3 id="roast-title">Roasting CV</h3>
+            <div className="runtime-progress roast-progress">
+              <div className="pixel-loader roast-loader" aria-hidden="true">
+                <span /><span /><span /><span /><span /><span /><span /><span />
+              </div>
+              <span className="runtime-progress-copy">Lagi nyiapin kritik pedas buat CV lo lewat API terpisah...</span>
+            </div>
+          </div>
+        )}
+
+        {roast.status === 'error' && (
+          <div className="roast-error-box">
+            <h3 id="roast-title">Roasting CV gagal dimuat</h3>
+            <p className="error">{roast.message}</p>
+            <button type="button" className="secondary roast-retry" id="retry-roast" onClick={onRetry}>
+              Coba roasting lagi
+            </button>
+          </div>
+        )}
+
+        {roast.status === 'ready' && (
+          <>
+            <h3 id="roast-title" className="roast-headline">{roast.data.headline}</h3>
+            <p className="roast-summary" id="roast-summary">{roast.data.summary}</p>
+            {roast.data.aiFallback && (
+              <p className="notice" id="roast-fallback">
+                AI roasting lagi gak tersedia. Roasting ini pakai mode aturan dasar.
+              </p>
+            )}
+            <ol className="roast-points" id="roast-points">
+              {roast.data.points.map((item, index) => (
+                <li key={item.topic + '-' + index}>
+                  <div className="rec-head">
+                    <span className="roast-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                    <strong className="rec-title">{item.topic}</strong>
+                  </div>
+                  <p>{item.roast}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="roast-closing" id="roast-closing">
+              <span className="roast-closing-tag">REAL TALK</span>
+              <span>{roast.data.closing}</span>
+            </p>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function Results({
+  report,
+  roast,
+  onRetryRoast,
+}: {
+  report: Report;
+  roast: RoastState;
+  onRetryRoast: () => void;
+}) {
   const title = useRef<HTMLHeadingElement>(null);
   const section = useRef<HTMLElement>(null);
   const hasAnnotatedCv = Boolean(report.annotatedCv?.length);
@@ -152,6 +249,8 @@ export default function Results({ report }: { report: Report }) {
                 )}
               </div>
             </div>
+
+            <RoastPanel roast={roast} onRetry={onRetryRoast} />
 
             {hasAnnotatedCv ? (
               <>

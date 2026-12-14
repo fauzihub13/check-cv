@@ -36,6 +36,38 @@ const mock = createServer(async (req, res) => {
       return;
     }
     const input = JSON.parse(userContent);
+    if (input.task === 'roast') {
+      if (!input.cv.includes('SQL') || (input.mode === 'match' && !input.job.includes('Tableau'))) {
+        res.writeHead(400).end('{}');
+        return;
+      }
+      const roasted = JSON.stringify(payload.model === 'invalid' ? { points: [] } : {
+        headline: input.mode === 'match'
+          ? 'CV lo nyambung setengah doang, Power BI-nya ngilang ke mana bro?'
+          : 'CV lo udah kece sih, tapi tanggal pengalaman bolong kayak janji manis.',
+        heatLevel: input.mode === 'match' ? 'Menohok' : 'Pedas',
+        summary: input.mode === 'match'
+          ? 'Buat lowongan analis data ini lo udah bawa SQL sama Tableau, tapi syarat Power BI sama judul posisi masih absen.'
+          : 'Isi CV lo sebenernya punya daging, cuma gaya nulisnya masih kurang greget buat bikin HRD langsung jatuh cinta.',
+        points: [
+          {
+            topic: input.mode === 'match' ? 'Power BI absen' : 'Tanggal pengalaman hilang',
+            roast: input.mode === 'match'
+              ? 'Lowongan nyari Power BI tapi di CV lo gak ada sama sekali, rekruter bisa mikir lo belum siap tempur.'
+              : 'Gak ada format Bulan Tahun bikin ATS bingung ngitung jam terbang lo berapa lama.'
+          },
+          {
+            topic: 'Cerita dampak kurang nampol',
+            roast: 'Jangan cuma nyebut alat doang, kasih tau hasil nyatanya biar gak kelihatan kayak daftar belanja.'
+          }
+        ],
+        closing: 'Real talk: poles dua hal ini sekarang juga sebelum lo kirim lamaran lagi.'
+      });
+      res.end(JSON.stringify(anthropic ? { content: [{ type: 'text', text: roasted }] } : {
+        choices: [{ message: { content: roasted } }]
+      }));
+      return;
+    }
     if (input.task === 'keyword_mapping') {
       if (!input.cv.includes('SQL') || !input.job.includes('Tableau')) {
         res.writeHead(400).end('{}');

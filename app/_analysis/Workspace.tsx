@@ -1,17 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { request } from '../_lib/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { errorMessage, request } from '../_lib/api';
 import { PixelShieldIcon } from '../_components/PixelIcons';
 import ScoringGuide from '../_guide/ScoringGuide';
 import AnalysisForm from './AnalysisForm';
 import PixelBackground from './PixelBackground';
 import Results from './Results';
-import type { Report } from './types';
+import type { Report, RoastReport, RoastRequest, RoastState } from './types';
 
 export default function Workspace() {
   const [aiAvailable, setAiAvailable] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
+  const [roast, setRoast] = useState<RoastState>({ status: 'idle' });
+  const roastAbort = useRef<AbortController | null>(null);
+  const lastRoastPayload = useRef<RoastRequest | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -20,8 +23,48 @@ export default function Workspace() {
       .catch(() => {
         if (!controller.signal.aborted) setAiAvailable(false);
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      roastAbort.current?.abort();
+    };
   }, []);
+
+  const clearRoast = useCallback(() => {
+    roastAbort.current?.abort();
+    roastAbort.current = null;
+    lastRoastPayload.current = null;
+    setRoast({ status: 'idle' });
+  }, []);
+
+  const triggerRoast = useCallback((payload: RoastRequest) => {
+    roastAbort.current?.abort();
+    const controller = new AbortController();
+    roastAbort.current = controller;
+    lastRoastPayload.current = payload;
+    setRoast({ status: 'loading' });
+
+    const body = new FormData();
+    body.set('cv', payload.file);
+    body.set('mode', payload.mode);
+    if (payload.mode === 'match') body.set('job', payload.job);
+
+    request<RoastReport>('roast', { method: 'POST', body, signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted) setRoast({ status: 'ready', data });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setRoast({ status: 'error', message: errorMessage(error) });
+      });
+  }, []);
+
+  const retryRoast = useCallback(() => {
+    if (lastRoastPayload.current) triggerRoast(lastRoastPayload.current);
+  }, [triggerRoast]);
+
+  const handleReport = useCallback((next: Report | null) => {
+    setReport(next);
+    if (!next) clearRoast();
+  }, [clearRoast]);
 
   return (
     <>
@@ -59,10 +102,14 @@ export default function Workspace() {
               <span>Tanpa login. Aplikasi tidak menyimpan file CV Anda.</span>
             </p>
           </div>
-          <AnalysisForm aiAvailable={aiAvailable} onReport={setReport} />
+          <AnalysisForm
+            aiAvailable={aiAvailable}
+            onReport={handleReport}
+            onTriggerRoast={triggerRoast}
+          />
         </div>
       </section>
-      {report && <Results report={report} />}
+      {report && <Results report={report} roast={roast} onRetryRoast={retryRoast} />}
       <ScoringGuide aiAvailable={aiAvailable} />
     </>
   );

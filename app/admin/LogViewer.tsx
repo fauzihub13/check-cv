@@ -147,7 +147,11 @@ export default function LogViewer() {
               ? 'Cocokkan lowongan'
               : log.mode === 'review'
                 ? 'Kualitas CV'
-                : (log.mode ?? 'Tidak valid');
+                : log.mode === 'roast_match'
+                  ? 'Roasting lowongan'
+                  : log.mode === 'roast_review' || log.mode === 'roast'
+                    ? 'Roasting CV'
+                    : (log.mode ?? 'Tidak valid');
             return (
               <li key={log.id} className="log-item">
                 <div className="log-row-top">
@@ -190,14 +194,16 @@ export default function LogViewer() {
                           <li key={idx}>
                             <span className={'log-badge ' + status.tone}>{status.text}</span>
                             <span className="attempt-target">
-                              {attempt.task === 'keywords' ? 'Kata kunci · ' : ''}
+                              {attempt.task === 'keywords' ? 'Kata kunci · ' : attempt.task === 'roast' ? 'Roasting · ' : ''}
                               <strong>{attempt.provider}</strong> · {attempt.protocol} · {attempt.model}
                             </span>
                             <span className="attempt-detail">
                               {attempt.status === 'ok'
                                 ? (attempt.task === 'keywords'
                                   ? `Skor kata kunci ${attempt.aiScore ?? '-'} · ${attempt.mappedKeywordsCount ?? 0} kata kunci`
-                                  : `Skor AI ${attempt.aiScore ?? '-'} · ${attempt.improvementsCount ?? 0} koreksi`)
+                                  : attempt.task === 'roast'
+                                    ? `${attempt.improvementsCount ?? 0} poin roasting`
+                                    : `Skor AI ${attempt.aiScore ?? '-'} · ${attempt.improvementsCount ?? 0} koreksi`)
                                 : (attempt.error ?? 'Gagal')}
                             </span>
                             <span className="attempt-ms">{formatDuration(attempt.durationMs)}</span>

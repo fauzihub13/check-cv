@@ -3,11 +3,12 @@ import ModePicker from '../_components/ModePicker';
 import { PixelDocIcon, PixelMatchIcon } from '../_components/PixelIcons';
 import { errorMessage, request } from '../_lib/api';
 import FileUpload from './FileUpload';
-import type { Mode, Report } from './types';
+import type { Mode, Report, RoastRequest } from './types';
 
 type AnalysisFormProps = {
   aiAvailable: boolean;
   onReport: (report: Report | null) => void;
+  onTriggerRoast: (payload: RoastRequest) => void;
 };
 
 type FormIssue = { field?: 'cv' | 'job'; message: string };
@@ -27,11 +28,12 @@ const modeLabels = {
   ),
 };
 
-export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProps) {
+export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: AnalysisFormProps) {
   const [mode, setMode] = useState<Mode>('review');
   const [file, setFile] = useState<File | null>(null);
   const [job, setJob] = useState('');
   const [aiSelected, setAiSelected] = useState(false);
+  const [roastSelected, setRoastSelected] = useState(false);
   const [issue, setIssue] = useState<FormIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -53,7 +55,8 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
       fileInput.current?.focus();
       return;
     }
-    if (matching && job.trim().length < 30) {
+    const trimmedJob = job.trim();
+    if (matching && trimmedJob.length < 30) {
       setIssue({ field: 'job', message: 'Masukkan minimal 30 karakter untuk deskripsi lowongan.' });
       jobInput.current?.focus();
       return;
@@ -62,11 +65,15 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
     const body = new FormData();
     body.set('cv', file);
     body.set('mode', mode);
-    if (matching) body.set('job', job.trim());
+    if (matching) body.set('job', trimmedJob);
     if (usingAi) body.set('ai', 'true');
     setBusy(true);
     try {
-      onReport(await request<Report>('analyze', { method: 'POST', body }));
+      const result = await request<Report>('analyze', { method: 'POST', body });
+      onReport(result);
+      if (roastSelected) {
+        onTriggerRoast({ file, mode, job: matching ? trimmedJob : '' });
+      }
     } catch (error) {
       setIssue({ message: errorMessage(error) });
     } finally {
@@ -84,6 +91,7 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
         <span className="runtime-tags">
           <span>{usingAi ? 'ATS + AI' : 'ATS-RULES'}</span>
           <span>{matching ? 'MATCH' : 'REVIEW'}</span>
+          {roastSelected && <span className="tag-roast">ROAST</span>}
         </span>
       </div>
       <form id="review-form" method="post" noValidate onSubmit={submit} aria-busy={busy}>
@@ -116,16 +124,33 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
                 }} />
             </div>
           )}
-          {aiAvailable && (
-            <label id="ai-field" className="check-label">
-              <input id="ai" type="checkbox" checked={aiSelected} disabled={busy}
+          <div className="form-options">
+            {aiAvailable && (
+              <label id="ai-field" className="check-label">
+                <input id="ai" type="checkbox" checked={aiSelected} disabled={busy}
+                  onChange={event => {
+                    clearResult();
+                    setAiSelected(event.target.checked);
+                  }} />
+                <span>Gunakan AI <small>Teks CV dan lowongan akan dikirim ke penyedia AI yang dikonfigurasi.</small></span>
+              </label>
+            )}
+            <label id="roast-field" className="check-label check-roast">
+              <input id="roast" type="checkbox" checked={roastSelected} disabled={busy}
                 onChange={event => {
                   clearResult();
-                  setAiSelected(event.target.checked);
+                  setRoastSelected(event.target.checked);
                 }} />
-              <span>Gunakan AI <small>Teks CV dan lowongan akan dikirim ke penyedia AI yang dikonfigurasi.</small></span>
+              <span>
+                Roasting CV
+                <small>
+                  {aiAvailable
+                    ? 'Kritik pedas pakai bahasa gaul soal CV dan kecocokan lowongan.'
+                    : 'Kritik pedas pakai bahasa gaul berdasarkan hasil cek CV dan kecocokan lowongan.'}
+                </small>
+              </span>
             </label>
-          )}
+          </div>
           {issue && <p id="form-error" role="alert" className="error">{issue.message}</p>}
           {busy && (
             <div className="runtime-progress" aria-hidden="true">

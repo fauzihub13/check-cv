@@ -7,8 +7,9 @@ import { analyze } from './analysis.js';
 import { DocumentError, MAX_FILE, readCV } from './documents.js';
 import { extractFileMeta, listAnalysisLogs, recordAnalysisLog } from './logs.js';
 import {
-  highlightQuotes, mapKeywordsWithProviders, providerConfig, reviewWithProviders, saveProvider, testProviderConnection
+  highlightQuotes, mapKeywordsWithProviders, providerConfig, reviewWithProviders, roastWithProviders, saveProvider, testProviderConnection
 } from './providers.js';
+import { buildRuleRoast } from './roast.js';
 import {
   decryptKey, deleteProvider, encryptionKey, findProvider, hasEnabledProvider, login, providerList,
   publicProvider, revokeSession, SESSION_AGE, sessionAdmin
@@ -215,6 +216,105 @@ app.post('/api/analyze', (req, _res, next) => {
     }),
     ...(review && { rulesScore: baseScore, aiScore: review.score })
   });
+});
+
+const roastLimit = rateLimit({
+  limit: 20,
+  windowMs: 10 * 60_000,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: async (req, res) => {
+    const message = 'Terlalu banyak percobaan roasting. Coba lagi beberapa saat.';
+    await logAnalyzeRequest(req, { status: 'error', httpStatus: 429, mode: 'roast', errorMessage: message });
+    res.status(429).json({ error: message });
+  }
+});
+
+app.post('/api/roast', (req, _res, next) => {
+  req.analyzeMeta = { startedAt: Date.now(), logged: false };
+  next();
+}, roastLimit, upload.single('cv'), async (req, res) => {
+  const { mode, job: rawJob = '' } = req.body ?? {};
+  if (!['review', 'match'].includes(mode) || typeof rawJob !== 'string') {
+    const message = 'Pilihan mode roasting tidak valid.';
+    await logAnalyzeRequest(req, { status: 'error', httpStatus: 400, mode: 'roast', errorMessage: message });
+    return res.status(400).json({ error: message });
+  }
+  const logMode = mode === 'match' ? 'roast_match' : 'roast_review';
+  const job = mode === 'match' ? rawJob.trim() : '';
+  const jobChars = mode === 'match' ? job.length : null;
+  if (mode === 'match' && (job.length < 30 || job.length > 3000)) {
+    const message = 'Masukkan deskripsi lowongan sepanjang 30–3.000 karakter.';
+    await logAnalyzeRequest(req, { status: 'error', httpStatus: 400, mode: logMode, jobChars, errorMessage: message });
+    return res.status(400).json({ error: message });
+  }
+
+  const cv = await readCV(req.file);
+  if (res.destroyed) {
+    await logAnalyzeRequest(req, {
+      status: 'error', httpStatus: 499, mode: logMode, jobChars,
+      aiRequested: false, aiStatus: 'aborted',
+      errorMessage: 'Klien memutus koneksi saat membaca dokumen untuk roasting.'
+    });
+    return;
+  }
+
+  const rules = analyze(cv, mode, job);
+  const aiConfigured = Boolean(key) && await hasEnabledProvider(db);
+  let aiRoast = null;
+  let aiStatus = 'skipped';
+  let aiAttempts = [];
+  let aiProvider = null;
+
+  if (aiConfigured) {
+    const abort = new AbortController();
+    res.on('close', () => abort.abort());
+    const outcome = await roastWithProviders(db, key, { cv, mode, job, rules }, abort.signal);
+    aiRoast = outcome.roast;
+    aiStatus = outcome.aiStatus;
+    aiAttempts = outcome.attempts;
+    aiProvider = outcome.provider;
+  }
+
+  if (res.destroyed) {
+    await logAnalyzeRequest(req, {
+      status: 'error', httpStatus: 499, mode: logMode, jobChars,
+      aiRequested: aiConfigured, source: 'none',
+      aiStatus: aiConfigured ? 'aborted' : 'skipped',
+      aiProvider: aiProvider?.name ?? null, aiModel: aiProvider?.model ?? null,
+      rulesScore: rules.score, aiAttempts,
+      errorMessage: 'Klien memutus koneksi sebelum hasil roasting dikirim.'
+    });
+    return;
+  }
+
+  const fallbackRoast = buildRuleRoast(rules, mode);
+  const result = aiRoast
+    ? { mode, source: 'ai', aiFallback: false, ...aiRoast }
+    : { ...fallbackRoast, aiFallback: aiConfigured };
+  const lastFailure = aiConfigured && !aiRoast && aiAttempts.length
+    ? aiAttempts[aiAttempts.length - 1]?.error ?? null
+    : null;
+
+  await logAnalyzeRequest(req, {
+    status: 'ok',
+    httpStatus: 200,
+    mode: logMode,
+    jobChars,
+    aiRequested: aiConfigured,
+    source: result.source,
+    aiStatus,
+    aiProvider: aiProvider?.name ?? null,
+    aiModel: aiProvider?.model ?? null,
+    score: rules.score,
+    rulesScore: rules.score,
+    aiScore: null,
+    improvementsCount: result.points.length,
+    errorMessage: lastFailure,
+    aiAttempts
+  });
+
+  res.json(result);
 });
 
 app.post('/api/admin/login', limit(8, 15 * 60_000), parseJSON, async (req, res) => {
