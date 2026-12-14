@@ -69,7 +69,7 @@ export default function ProviderEditor({ provider, disabled, onSave, onCancel, o
   }
 
   return (
-    <section className="panel" aria-labelledby="edit-title">
+    <section className="panel frame-ticks" aria-labelledby="edit-title">
       <h2 id="edit-title">{provider ? 'Edit model' : 'Tambah model'}</h2>
       <form id="model-form" ref={formRef} method="post" onSubmit={submit}
         onChange={() => { if (testResult) setTestResult(null); }}>

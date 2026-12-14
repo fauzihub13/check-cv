@@ -83,9 +83,10 @@ export default function LogViewer() {
   }, [filter, load]);
 
   return (
-    <section className="panel log-panel" id="analysis-logs" aria-labelledby="logs-title">
+    <section className="panel log-panel frame-ticks" id="analysis-logs" aria-labelledby="logs-title">
       <div className="log-header">
         <div>
+          <p className="eyebrow">TELEMETRY // TRACE LOGS</p>
           <h2 id="logs-title">Log pemeriksaan</h2>
           <p className="log-subtitle">
             Memantau setiap permintaan cek CV dan respons penyedia AI. File CV, isi dokumen, dan deskripsi lowongan tidak disimpan.

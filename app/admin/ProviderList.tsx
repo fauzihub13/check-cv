@@ -17,7 +17,7 @@ export default function ProviderList({
   providers, keyConfigured, busy, testingId, testResults, onEdit, onDelete, onTest,
 }: ListProps) {
   return (
-    <section className="panel" aria-labelledby="models-title">
+    <section className="panel frame-ticks" aria-labelledby="models-title">
       <div className="admin-panel-head">
         <h2 id="models-title">Daftar model</h2>
         <span className="model-count">{providers.length} / 10</span>

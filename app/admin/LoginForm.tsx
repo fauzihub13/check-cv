@@ -14,7 +14,8 @@ export default function LoginForm({ busy, onLogin }: LoginProps) {
   }
 
   return (
-    <section className="panel login" id="login">
+    <section className="panel login frame-ticks" id="login">
+      <p className="eyebrow">ADMIN // AUTH</p>
       <h1>Masuk admin</h1>
       <form id="login-form" method="post" onSubmit={submit}>
         <InputField label="Email" name="email" type="email" autoComplete="username" maxLength={254} required autoFocus />

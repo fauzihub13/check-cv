@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type RefObject } from 'react';
+import { PixelFileIcon, PixelUploadIcon } from '../_components/PixelIcons';
 
 type FileUploadProps = {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -56,10 +57,7 @@ export default function FileUpload({ inputRef, file, disabled, invalid, onSelect
             event.currentTarget.value = '';
           }} />
         <span className="upload-emblem" aria-hidden="true">
-          <svg className="icon" viewBox="0 0 24 24">
-            <path d="M12 16V4m0 0-4 4m4-4 4 4" />
-            <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />
-          </svg>
+          <PixelUploadIcon />
         </span>
         <span className="drop-copy">
           <span className="drop-title">
@@ -72,9 +70,7 @@ export default function FileUpload({ inputRef, file, disabled, invalid, onSelect
       {file && (
         <div className="selected" id="selected">
           <div className="selected-file">
-            <svg className="icon" aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M6 2.75h8l5 5V20a1.25 1.25 0 0 1-1.25 1.25H6A1.25 1.25 0 0 1 4.75 20V4A1.25 1.25 0 0 1 6 2.75ZM14 3v5h5" />
-            </svg>
+            <PixelFileIcon />
             <div className="selected-meta">
               <span id="filename">{file.name}</span>
               <span className="file-size">{formatFileSize(file.size)}</span>

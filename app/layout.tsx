@@ -5,7 +5,7 @@ import './globals.css';
 
 export const viewport: Viewport = {
   themeColor: '#087a46',
-  colorScheme: 'light',
+  colorScheme: 'light dark',
 };
 
 export const metadata: Metadata = {
@@ -22,11 +22,17 @@ export const metadata: Metadata = {
   },
 };
 
+const themeInitScript =
+  "(function(){try{if(localStorage.getItem('periksa-cv-theme')==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}})();";
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   preload('/fonts/geist-latin.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   preload('/fonts/jetbrains-mono-latin.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );

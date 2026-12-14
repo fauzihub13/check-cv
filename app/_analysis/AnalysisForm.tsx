@@ -1,5 +1,6 @@
 import { useRef, useState, type SubmitEvent } from 'react';
 import ModePicker from '../_components/ModePicker';
+import { PixelDocIcon, PixelMatchIcon } from '../_components/PixelIcons';
 import { errorMessage, request } from '../_lib/api';
 import FileUpload from './FileUpload';
 import type { Mode, Report } from './types';
@@ -14,19 +15,13 @@ type FormIssue = { field?: 'cv' | 'job'; message: string };
 const modeLabels = {
   review: (
     <>
-      <svg className="icon" aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M6 2.75h8l5 5V20a1.25 1.25 0 0 1-1.25 1.25H6A1.25 1.25 0 0 1 4.75 20V4A1.25 1.25 0 0 1 6 2.75ZM14 3v5h5" />
-        <path d="m8.5 14.5 2.25 2.25L15.5 12" />
-      </svg>
+      <PixelDocIcon />
       Cek kualitas CV
     </>
   ),
   match: (
     <>
-      <svg className="icon" aria-hidden="true" viewBox="0 0 24 24">
-        <rect x="2.5" y="7" width="19" height="13.5" rx="2" />
-        <path d="M8 7V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v2M2.5 11q9.5 5 19 0M12 12v3" />
-      </svg>
+      <PixelMatchIcon />
       Cocokkan lowongan
     </>
   ),
@@ -42,6 +37,7 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
   const fileInput = useRef<HTMLInputElement>(null);
   const jobInput = useRef<HTMLTextAreaElement>(null);
   const matching = mode === 'match';
+  const usingAi = aiAvailable && aiSelected;
 
   function clearResult() {
     onReport(null);
@@ -67,7 +63,7 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
     body.set('cv', file);
     body.set('mode', mode);
     if (matching) body.set('job', job.trim());
-    if (aiAvailable && aiSelected) body.set('ai', 'true');
+    if (usingAi) body.set('ai', 'true');
     setBusy(true);
     try {
       onReport(await request<Report>('analyze', { method: 'POST', body }));
@@ -79,7 +75,17 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
   }
 
   return (
-    <section className="panel analyzer" aria-label="Analisis CV">
+    <section className="panel analyzer frame-ticks" aria-label="Analisis CV">
+      <div className="runtime-bar" aria-hidden="true">
+        <span className="runtime-state">
+          <span className={busy ? 'px-dot busy' : 'px-dot'} />
+          <span>{busy ? 'RUNTIME // MEMPROSES' : 'RUNTIME // SIAP'}</span>
+        </span>
+        <span className="runtime-tags">
+          <span>{usingAi ? 'ATS + AI' : 'ATS-RULES'}</span>
+          <span>{matching ? 'MATCH' : 'REVIEW'}</span>
+        </span>
+      </div>
       <form id="review-form" method="post" noValidate onSubmit={submit} aria-busy={busy}>
         <div className="analyzer-head">
           <ModePicker name="mode" labels={modeLabels} value={mode} disabled={busy}
@@ -121,6 +127,16 @@ export default function AnalysisForm({ aiAvailable, onReport }: AnalysisFormProp
             </label>
           )}
           {issue && <p id="form-error" role="alert" className="error">{issue.message}</p>}
+          {busy && (
+            <div className="runtime-progress" aria-hidden="true">
+              <div className="pixel-loader">
+                <span /><span /><span /><span /><span /><span /><span /><span />
+              </div>
+              <span className="runtime-progress-copy">
+                {usingAi ? 'Ekstraksi teks & inferensi AI berjalan...' : 'Ekstraksi teks & validasi format ATS...'}
+              </span>
+            </div>
+          )}
           <button className="primary submit" type="submit" id="analyze" disabled={busy}>
             {busy ? 'Sedang menganalisis…' : matching ? 'Cocokkan CV' : 'Analisis CV'}
           </button>

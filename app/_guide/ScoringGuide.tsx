@@ -16,9 +16,9 @@ const criteria = [
 function QualityExample() {
   return (
     <>
-      <div className="sample-report panel">
+      <div className="sample-report panel frame-ticks">
         <div className="sample-head">
-          <span className="sample-kicker">Contoh laporan</span>
+          <span className="sample-kicker">SPECIMEN // REVIEW</span>
           <h3>Contoh hasil kualitas CV</h3>
         </div>
         <Score score={90} label="Contoh skor kualitas" />
@@ -46,7 +46,7 @@ function QualityExample() {
           <p>Tulis rentang tanggal seperti "Jan 2023 - Sekarang" di setiap pengalaman supaya sistem ATS bisa menghitung lama pengalamanmu dengan tepat.</p>
         </div>
         <div className="explain-quote">
-          <h4>Contoh penulisan pengalaman</h4>
+          <h4>CONTOH PENULISAN PENGALAMAN</h4>
           <blockquote>Data Analyst, PT Contoh (Jan 2023 - Sekarang). Mengembangkan dasbor visualisasi data menggunakan SQL dan Tableau sehingga meningkatkan efisiensi pelaporan mingguan sebesar 25%.</blockquote>
         </div>
       </div>
@@ -57,9 +57,9 @@ function QualityExample() {
 function MatchExample() {
   return (
     <>
-      <div className="sample-report panel">
+      <div className="sample-report panel frame-ticks">
         <div className="sample-head">
-          <span className="sample-kicker">Contoh laporan</span>
+          <span className="sample-kicker">SPECIMEN // MATCH</span>
           <h3>Contoh hasil kecocokan</h3>
         </div>
         <Score score={71} label="Contoh skor kecocokan" />
@@ -78,7 +78,7 @@ function MatchExample() {
           <p>Kalau kamu mengaktifkan AI, sistem menjalankan pemetaan kata kunci paralel antara lowongan target dan CV kamu sehingga sinonim dan konteks pengalaman ikut terbaca.</p>
         </div>
         <div className="explain-quote">
-          <h4>Contoh lowongan</h4>
+          <h4>CONTOH LOWONGAN</h4>
           <blockquote>Dicari analis data untuk membuat dashboard Tableau dengan SQL, Python, dan Power BI.</blockquote>
         </div>
       </div>

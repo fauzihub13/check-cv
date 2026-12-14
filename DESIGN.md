@@ -1,201 +1,73 @@
 ---
-version: alpha
+version: 2.0
 name: Periksa CV
-description: A light design system for CV reviews and job matching on periksa.cv.
+description: Pixelize minimalist and AI inference runtime design system for periksa.cv, anchored on emerald green (#087a46) with light default and dark runtime modes.
+dials:
+  energy: 2
+  rhythm: 3
+  motion: 2
+references:
+  - "Adaline (Awwwards SOTD & Developer Award): technical AI precision, calm emerald palette, disciplined editorial hierarchy"
+  - "Httpster Minimal & Monotone (Pixel Poetry, softGlossary): 1px architectural grids, pixel/bitmap geometry, mono-plus-sans typographic voice"
 colors:
-  primary: "#087a46"
-  primary-60: "#087a4699"
-  primary-hover: "#055e35"
-  secondary: "#f4f4f5"
-  tertiary: "#e0e2eb"
-  neutral: "#f9fafb"
-  surface: "#ffffff"
-  on-surface: "#0a0a0a"
-  text: "#61677a"
-  border: "#e5e7eb"
-  muted-border: "#dfe3ea"
-  error: "#b31645"
+  light:
+    primary: "#087a46"
+    primary-hover: "#055e35"
+    primary-ink: "#055e35"
+    primary-soft: "#e8f5ee"
+    primary-line: "#a8d8be"
+    neutral: "#f5f6f4"
+    surface: "#ffffff"
+    surface-alt: "#eef1ee"
+    ink: "#0b110e"
+    muted: "#4d5752"
+    line: "#dce1dd"
+    border: "#c8d0ca"
+    border-strong: "#9aa69e"
+    danger: "#b31645"
+    danger-soft: "#fff0f4"
+    danger-line: "#f0b8c9"
+    warn: "#7c4f00"
+    warn-soft: "#fef6dc"
+    warn-line: "#e8cd7a"
+  dark:
+    primary: "#087a46"
+    primary-hover: "#0a9154"
+    primary-ink: "#38d98f"
+    primary-soft: "#0f2419"
+    primary-line: "#1d5c3c"
+    neutral: "#0a0d0b"
+    surface: "#111613"
+    surface-alt: "#171e1a"
+    ink: "#edf2ef"
+    muted: "#95a59c"
+    line: "#202a24"
+    border: "#2c3a32"
+    border-strong: "#42574b"
+    danger: "#ff7499"
+    danger-soft: "#29121a"
+    danger-line: "#69283e"
+    warn: "#f3c356"
+    warn-soft: "#261e0c"
+    warn-line: "#634c1a"
 typography:
-  headline-display:
-    fontFamily: Geist
-    fontSize: 64px
-    fontWeight: 500
-    lineHeight: 70.4px
-    letterSpacing: -0.06em
-  headline-lg:
-    fontFamily: Geist
-    fontSize: 45px
-    fontWeight: 500
-    lineHeight: 56px
-    letterSpacing: -0.062em
-  headline-md:
-    fontFamily: Geist
-    fontSize: 32px
-    fontWeight: 500
-    lineHeight: 38px
-    letterSpacing: -0.011em
-  headline-sm:
-    fontFamily: Geist
-    fontSize: 23px
-    fontWeight: 500
-    lineHeight: 28px
-    letterSpacing: 0em
-  body-lg:
-    fontFamily: Geist
-    fontSize: 18px
-    fontWeight: 400
-    lineHeight: 26px
-    letterSpacing: -0.01em
-  body-md:
-    fontFamily: Geist
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 23.2px
-    letterSpacing: -0.01em
-  body-sm:
-    fontFamily: Geist
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 20px
-    letterSpacing: -0.005em
-  label-lg:
-    fontFamily: Geist
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: 0em
-  label-md:
-    fontFamily: Geist
-    fontSize: 14px
-    fontWeight: 500
-    lineHeight: 1.2
-    letterSpacing: 0em
-  label-sm:
-    fontFamily: Geist
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 1.2
-    letterSpacing: 0.02em
-  mono-xs:
-    fontFamily: "JetBrains Mono"
-    fontSize: 12px
-    fontWeight: 400
-    lineHeight: 1.4
-    letterSpacing: 0em
+  sans: Geist
+  mono: "JetBrains Mono"
 rounded:
   none: 0px
-  sm: 4px
-  md: 6px
-  lg: 8px
-  xl: 12px
-  full: 9999px
-spacing:
-  xs: 10px
-  sm: 18px
-  md: 28px
-  lg: 40px
-  xl: 80px
-  gutter: 24px
-  section: 96px
-components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.surface}"
-    typography: "{typography.label-lg}"
-    rounded: "{rounded.md}"
-    padding: 10px 20px
-    height: 48px
-  button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.md}"
-  button-secondary:
-    backgroundColor: "{colors.secondary}"
-    textColor: "{colors.on-surface}"
-    typography: "{typography.label-lg}"
-    rounded: "{rounded.md}"
-    padding: 10px 20px
-    height: 48px
-  button-tertiary:
-    backgroundColor: "transparent"
-    textColor: "{colors.on-surface}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.none}"
-    padding: 0px
-  card:
-    backgroundColor: "{colors.neutral}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.xl}"
-    padding: 16px
-  input:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.md}"
-    padding: 10px 14px
-  chip:
-    backgroundColor: "{colors.neutral}"
-    textColor: "{colors.text}"
-    typography: "{typography.label-sm}"
-    rounded: "{rounded.full}"
-    padding: 6px 10px
+  pixel: 2px
 ---
 
-# Periksa CV
+# Periksa CV: Pixelize Minimalist x AI Inference Runtime
 
-## Overview
-Periksa CV helps job seekers review a CV and compare it with a job description. Large type, a subtle grid, and restrained color keep the focus on the upload form, the score, and the suggested improvements.
+## Design Read
+Utility CV analysis tool and AI provider admin console for Indonesian job seekers and technical operators, styled as **Pixelize Minimalist x Semi-Mix AI Inference Runtime** with dials **ENERGY 2 / RHYTHM 3 / MOTION 2**.
 
-## Colors
-- **Primary (#087a46):** Emerald green highlights the brand mark, active controls, and primary actions like “Analisis CV” and “Cocokkan CV”. Buttons darken to #055e35 on hover.
-- **Secondary (#f4f4f5):** A soft neutral gray used for secondary button fills and subtle UI surfaces. It supports contrast while keeping the interface calm.
-- **Tertiary (#e0e2eb):** A light border gray used for dividers, button outlines, and low-emphasis separation. It helps structure the layout without adding visual weight.
-- **Neutral (#f9fafb):** The main page background, an airy near-white that preserves the spacious, premium feel.
-- **Surface (#ffffff):** Pure white for content cards and UI elements that need maximum contrast against the background.
-- **On-surface (#0a0a0a):** Deep near-black used for headlines, logos, and core text. It gives the site its crisp, high-contrast editorial look.
-- **Text (#61677a):** A muted slate tone for body copy and supporting content. It softens the hierarchy beneath the headlines.
-- **Border (#e5e7eb):** The default divider and card border color, used for grids and containers.
-- **Muted-border (#dfe3ea):** A slightly cooler, quieter border tone for subtle separations and form fields.
-- **Error (#b31645):** Deep rose draws attention to validation errors and criteria that need review.
-
-## Typography
-Geist is the core type family throughout the interface, with a clean geometric structure and modern corporate tone. Headlines use medium weight to feel authoritative without becoming heavy, and the large display scale creates a strong landing-page hierarchy.
-
-The heading system is deliberately tight in tracking: `headline-display` and `headline-lg` use strong negative letter-spacing to make large copy feel compact and premium. Body text is lighter in weight, with comfortable line height and slightly reduced letter-spacing for readability across long marketing paragraphs.
-
-Labels and buttons rely on `label-lg` and `label-md`, which are crisp and compact enough for navigation and CTAs. Small metadata text can use `label-sm` or `mono-xs` where a technical or utility tone is needed. Uppercase treatment is minimal; emphasis comes more from weight, spacing, and scale than from all-caps styling.
-
-## Layout
-The layout is built around a centered, fixed-max-width marketing container with broad outer whitespace on large screens. Sections are stacked vertically with clear separation, and the hero area gets the most breathing room to support the oversized headline.
-
-Spacing follows a restrained rhythm: 10px, 18px, 28px, 40px, and 80px form the main ladder, with 96px used for full section separation. Cards, logo grids, and button groups use compact internal padding so the page can feel dense enough to communicate substance while still reading as spacious.
-
-Thin grid lines frame the hero. Mirrored diagonal bands of emerald tiles fade toward the center to keep the headline and upload form easy to read.
-
-## Elevation & Depth
-The system is mostly flat, relying on contrast, borders, and whitespace instead of heavy layering. Depth is introduced sparingly through subtle shadows on interactive elements, especially buttons, so the interface feels polished without becoming glossy.
-
-Cards and content blocks use light borders rather than pronounced elevation. This keeps the brand grounded and B2B-focused, while preserving a clean, almost brochure-like clarity. Shadows should remain soft and minimal when used at all.
-
-## Shapes
-The shape language is modest and friendly, with 6px corners as the default interactive radius. Buttons and inputs feel intentionally approachable rather than pill-shaped, while cards can expand to 8px or 12px for slightly softer framing.
-
-Overall, the system favors practical roundedness over decorative curves. The result is sharp enough for enterprise credibility, but softened just enough to feel current.
-
-## Components
-`button-primary` uses an emerald fill, white text, 6px rounding, and compact 10px 20px padding with a 48px height. `button-secondary` uses a pale neutral fill with dark text and the same sizing. Reserve text-only `button-tertiary` for low-emphasis actions, inline links, and navigation.
-
-Cards should use the `card` treatment: light background, 1px border, 16px padding, and minimal shadow. They are meant for trust logos, content previews, and modular information blocks, not for dramatic elevation. Keep card internals clean and aligned, with strong use of whitespace.
-
-Inputs should mirror the button radius and border clarity: 6px corners, light borders, and enough internal padding for touch comfort. Focus states should be visible through contrast or border color shifts rather than elaborate glow effects.
-
-Chips and small tags should be understated, using the neutral background, muted text, and full pill rounding. They are best for metadata, filters, or short status labels. Link-style elements should stay plain and dark, with no underline-heavy styling unless interaction clarity requires it.
-
-## Do's and Don'ts
-- Do keep the interface bright, airy, and highly legible.
-- Do reserve saturated emerald for key actions and attention points.
-- Do maintain large headline sizes and strong hierarchy on landing sections.
-- Do use subtle borders and restrained shadows instead of heavy depth effects.
-- Don't introduce saturated secondary brand colors that compete with emerald.
-- Don't make buttons overly pill-shaped or overly tall; keep them compact and efficient.
-- Don't crowd sections with dense spacing or narrow line lengths.
-- Don't replace the Geist voice with decorative, high-contrast serif styling.
+## Visual Identity & Core Decisions (R-31)
+- **Color (#087a46 Emerald):** Preserves the established Periksa CV brand green across both themes. Light mode pairs `#087a46` with warm studio-paper `#f5f6f4` and crisp `#ffffff` instruments. Dark mode switches to obsidian runtime surfaces (`#0a0d0b` / `#111613`) using `#087a46` for solid buttons/marks and `#38d98f` for high-contrast signal ink so every text pair exceeds WCAG AA (4.5:1).
+- **Geometry (0px / 2px pixel corners + corner ticks):** Sharp corners, 1px hairline borders, and subtle pixel corner registration marks distinguish Periksa CV from soft pill-shaped SaaS templates while framing the analyzer and report as precision instruments.
+- **Typography (Geist + JetBrains Mono):** Locally hosted for strict CSP (`default-src 'self'`). Geist drives readable headlines and Indonesian advice; JetBrains Mono with tabular figures handles runtime telemetry, scores, weights, latency, and structural indices (`01`, `02`).
+- **Icons (Custom 16x16 pixel-grid SVGs):** Crisp square-grid iconography replaces generic rounded icon libraries so every glyph aligns with the pixel-minimalist voice.
+- **Score Visualization (20-block pixel meter):** Pairs the accessible native `<meter>` with a 20-segment stepped pixel telemetry bar, turning the core CV score into an unmistakable runtime readout.
+- **Pixel Signal Canvas:** Edge-anchored, integer-aligned emerald pixel blocks frame the hero stage without crowding the form, reacting smoothly to light/dark theme changes and freezing cleanly under `prefers-reduced-motion`.
+- **Honest Runtime Telemetry:** Displays only real application state (engine availability from `/api/settings`, selected mode, zero-storage policy, active processing state, and real API latency in `/admin`). No fake benchmarks, fake terminal prompts, or fabricated statistics.

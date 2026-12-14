@@ -177,7 +177,11 @@ export default function AdminConsole() {
       {dashboard && (
         <section id="dashboard">
           <div className="dashboard-heading">
-            <div><h1>Model AI</h1><p id="account">{dashboard.email}</p></div>
+            <div>
+              <p className="eyebrow">CONSOLE // INFERENCE ROUTER</p>
+              <h1>Model AI</h1>
+              <p id="account">{dashboard.email}</p>
+            </div>
             <button className="secondary" type="button" id="logout" disabled={busy} onClick={logout}>Keluar</button>
           </div>
           <p className="dashboard-copy">Model aktif dicoba dari angka prioritas terkecil. Jika semua model gagal, analisis memakai aturan dasar.</p>
