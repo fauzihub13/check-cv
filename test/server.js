@@ -36,6 +36,13 @@ const mock = createServer(async (req, res) => {
       return;
     }
     const input = JSON.parse(userContent);
+    const systemPrompt = anthropic
+      ? payload.system
+      : (payload.messages.find(message => message.role === 'system')?.content ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.currentDate ?? '') || !systemPrompt.includes(input.currentDate)) {
+      res.writeHead(400).end('{}');
+      return;
+    }
     if (input.task === 'roast') {
       if (!input.cv.includes('SQL') || (input.mode === 'match' && !input.job.includes('Tableau'))) {
         res.writeHead(400).end('{}');
