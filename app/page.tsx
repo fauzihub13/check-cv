@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     description: pageDescription,
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.png?v=2',
         width: 1200,
         height: 630,
         alt: 'Periksa CV: Cek skor kualitas CV ATS dan kecocokan lowongan kerja gratis',
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: pageTitle,
     description: pageDescription,
-    images: ['/og-image.png'],
+    images: ['/og-image.png?v=2'],
   },
 };
 
