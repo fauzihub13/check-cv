@@ -166,7 +166,7 @@ Most important section; spend the most effort here.
 5. **Full checklist.** A1–K1 in order: Pass, Issue (severity + quoted text + problem + rewrite), or Not assessable. Group consecutive passes on one line (e.g. "B5–B8: Pass") to save space; never skip items.
 6. **Rewritten work experience.** Rewrite every bullet of the most recent two roles; weakest bullets of older roles. Placeholders for missing numbers.
 7. **Questions for the person.** Specific missing info in their role's units (e.g. "How many customers did you serve per week?", "What was the error rate before your change?").
-8. **Priority list.** The 5–10 changes that matter most, in order.
+8. **Priority list.** The highest-impact changes, in order.
 9. **Next step (TWO_PHASE only).** End with exactly: "Revise your CV using the feedback above, then upload the new version. When you do, also paste the full text of the job post you're applying for (not just the link), and I'll check the revision and tailor the CV to that role." In single-shot REVIEW, omit this item.
 
 ### MATCH (direct, or Phase 2 of TWO_PHASE)
@@ -197,4 +197,4 @@ Emit only this JSON object — no markdown fences, no prose:
 }
 ```
 
-JSON rules: at most 10 improvements, ordered Critical → Major → Minor by impact, covering different sections where possible; quotes must not overlap each other (merge multiple defects in one passage into a single improvement); in MATCH mode prioritize hard-requirement gaps whose evidence exists but is buried or misworded — never add experience the CV doesn't show; items that are Not assessable in EXTRACTED_TEXT mode are simply not emitted. Score reflects ATS readability, keyword relevance (MATCH), evidence/impact, chronology consistency, required credentials, and language quality combined.
+JSON rules: no numeric limit on improvements — include every concrete correction found, ordered Critical → Major → Minor by impact, covering all sections where possible; quotes must not overlap each other (merge multiple defects in one passage into a single improvement); in MATCH mode prioritize hard-requirement gaps whose evidence exists but is buried or misworded — never add experience the CV doesn't show; items that are Not assessable in EXTRACTED_TEXT mode are simply not emitted. Score reflects ATS readability, keyword relevance (MATCH), evidence/impact, chronology consistency, required credentials, and language quality combined.

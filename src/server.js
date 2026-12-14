@@ -134,7 +134,7 @@ app.post('/api/analyze', (req, _res, next) => {
     aiAttempts = outcome.attempts;
     aiProvider = outcome.provider;
     if (review) {
-      improvements = [...new Map([...review.improvements, ...rules.improvements].map(item => [item.label, item])).values()].slice(0, 10);
+      improvements = [...new Map([...review.improvements, ...rules.improvements].map(item => [item.label, item])).values()];
       annotatedCv = highlightQuotes(cv.slice(0, 16_000), improvements) ?? undefined;
     }
   }
