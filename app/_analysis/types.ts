@@ -11,6 +11,22 @@ export type Improvement = {
 
 export type CvSegment = { text: string; correction?: number };
 
+export type KeywordMapStatus = 'matched' | 'partial' | 'missing';
+
+export type KeywordMapItem = {
+  jobKeyword: string;
+  cvKeyword: string | null;
+  status: KeywordMapStatus;
+  note: string;
+};
+
+export type KeywordMapping = {
+  source: 'ai';
+  jobKeywords: string[];
+  cvKeywords: string[];
+  mappings: KeywordMapItem[];
+};
+
 export type Report = {
   score: number;
   summary: string;
@@ -22,5 +38,5 @@ export type Report = {
   | { source: 'hybrid'; rulesScore: number; aiScore: number }
 ) & (
   | { mode: 'review'; checks: Check[] }
-  | { mode: 'match'; matched: string[]; missing: string[] }
+  | { mode: 'match'; matched: string[]; missing: string[]; keywordMapping?: KeywordMapping }
 );

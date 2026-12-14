@@ -3,6 +3,7 @@ import { request } from '../_lib/api';
 export type LogFilter = 'all' | 'ai_error' | 'ai_success' | 'error';
 
 export type AiAttempt = {
+  task?: 'review' | 'keywords';
   provider: string;
   protocol: string;
   model: string;
@@ -11,6 +12,7 @@ export type AiAttempt = {
   durationMs: number;
   aiScore?: number;
   improvementsCount?: number;
+  mappedKeywordsCount?: number;
   error?: string | null;
 };
 

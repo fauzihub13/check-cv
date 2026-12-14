@@ -68,8 +68,9 @@ test('CV PDF tanpa login, laporan kriteria, dan reset hasil', async ({ page }) =
   await expect(page.getByText('rina.pdf')).toBeVisible();
   await page.getByRole('button', { name: 'Analisis CV' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeFocused();
-  await expect(page.locator('#score')).toHaveText('80');
-  await expect(page.locator('#recommendations').getByText('Tambahkan ringkasan singkat', { exact: false })).toBeVisible();
+  await expect(page.locator('#score')).toHaveText('90');
+  await expect(page.locator('#recommendations').getByText('format Bulan Tahun', { exact: false })).toBeVisible();
+  await expect(page.locator('#details').getByText('Panjang isi')).toHaveCount(0);
   await page.getByRole('button', { name: 'Hapus file' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeHidden();
 });
@@ -171,7 +172,7 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await publicPage.getByLabel('Gunakan AI').check();
   await publicPage.getByRole('button', { name: 'Analisis CV' }).click();
   await expect(publicPage.getByText('Analisis dari Anthropic.')).toBeVisible();
-  await expect(publicPage.locator('#score')).toHaveText('85');
+  await expect(publicPage.locator('#score')).toHaveText('89');
   await expect(publicPage.getByText('Rincikan proyek')).toBeVisible();
   await expect(publicPage.locator('#result .cv-text mark')).toContainText('Membuat dashboard visualisasi data dengan SQL, Python, Excel dan Tableau.');
   await expect(publicPage.getByText(/Diganti menjadi:/)).toBeVisible();
@@ -190,6 +191,11 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await publicPage.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(publicPage.getByText('Analisis dari OpenAI.')).toBeVisible();
   await expect(publicPage.locator('#score')).toHaveText('81');
+  await expect(publicPage.locator('#details').getByText('Dipetakan AI')).toBeVisible();
+  await expect(publicPage.locator('#details').getByText('Kata kunci target lowongan')).toBeVisible();
+  await expect(publicPage.locator('#details').getByText('Kata kunci di CV kamu')).toBeVisible();
+  await expect(publicPage.locator('#details').getByText('Otomasi data', { exact: true })).toBeVisible();
+  await expect(publicPage.locator('#details').getByText('Sebagian', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit Provider utama' }).click();
   await page.getByLabel('ID model').fill('invalid');
@@ -211,7 +217,11 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   expect(rawLogs).not.toContain('test-anthropic-key');
   const fallbackLog = logData.logs.find(entry => entry.aiStatus === 'fallback');
   expect(fallbackLog.aiAttempts[0].status).toBe('invalid_response');
-  const failoverLog = logData.logs.find(entry => entry.aiStatus === 'success' && entry.aiAttempts.length === 2);
+  const parallelMatchLog = logData.logs.find(entry => entry.mode === 'match' && entry.aiStatus === 'success');
+  expect(parallelMatchLog.aiAttempts).toHaveLength(2);
+  expect(parallelMatchLog.aiAttempts[0]).toMatchObject({ task: 'review', provider: 'Provider utama', status: 'ok', httpStatus: 200, aiScore: 88 });
+  expect(parallelMatchLog.aiAttempts[1]).toMatchObject({ task: 'keywords', provider: 'Provider utama', status: 'ok', httpStatus: 200, mappedKeywordsCount: 5 });
+  const failoverLog = logData.logs.find(entry => entry.mode === 'review' && entry.aiStatus === 'success' && entry.aiAttempts.length === 2);
   expect(failoverLog.aiAttempts[0]).toMatchObject({ provider: 'Provider utama', status: 'http_error', httpStatus: 503 });
   expect(failoverLog.aiAttempts[1]).toMatchObject({ provider: 'Provider cadangan', status: 'ok', httpStatus: 200, aiScore: 88 });
   expect(failoverLog.fileExt).toBe('pdf');
@@ -232,6 +242,31 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await page.getByRole('button', { name: 'Keluar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Masuk admin' })).toBeVisible();
   expect((await page.request.get('/api/admin/session')).status()).toBe(401);
+});
+
+test('aturan format ATS memvalidasi tanggal, kebersihan teks, dan tanpa batas panjang kata', async () => {
+  const validCv = [
+    'Budi Santoso',
+    'budi@example.com',
+    'Pengalaman Kerja',
+    'Staff Operasional, PT Maju (Jan 2023 - Sekarang)',
+    'Mengelola 120 pelanggan per minggu dengan tingkat kepuasan 95%.',
+    'Pendidikan',
+    'S1 Manajemen, Universitas Nusantara (Agu 2018 - Jul 2022)',
+    'Keahlian',
+    'Excel, Manajemen Operasional, Layanan Pelanggan'
+  ].join('\n');
+  const cleanReport = analyze(validCv, 'review');
+  expect(cleanReport.score).toBe(100);
+  expect(cleanReport.checks.some(c => c.label === 'Panjang isi')).toBe(false);
+  expect(cleanReport.improvements).toHaveLength(0);
+
+  const nonAtsCv = validCv + '\nAgama: Contoh\nExcel ★★★★☆';
+  const flaggedReport = analyze(nonAtsCv, 'review');
+  const atsCheck = flaggedReport.checks.find(c => c.label === 'Format teks ATS');
+  expect(atsCheck.met).toBe(false);
+  expect(atsCheck.advice).toContain('simbol bintang');
+  expect(atsCheck.advice).toContain('data pribadi');
 });
 
 test('maksimal 10 model saat beberapa permintaan disimpan bersamaan', async ({ request }) => {

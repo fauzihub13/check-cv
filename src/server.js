@@ -6,7 +6,9 @@ import { mountFrontend } from './frontend.js';
 import { analyze } from './analysis.js';
 import { DocumentError, MAX_FILE, readCV } from './documents.js';
 import { extractFileMeta, listAnalysisLogs, recordAnalysisLog } from './logs.js';
-import { highlightQuotes, providerConfig, reviewWithProviders, saveProvider, testProviderConnection } from './providers.js';
+import {
+  highlightQuotes, mapKeywordsWithProviders, providerConfig, reviewWithProviders, saveProvider, testProviderConnection
+} from './providers.js';
 import {
   decryptKey, deleteProvider, encryptionKey, findProvider, hasEnabledProvider, login, providerList,
   publicProvider, revokeSession, SESSION_AGE, sessionAdmin
@@ -118,6 +120,7 @@ app.post('/api/analyze', (req, _res, next) => {
   }
   const rules = analyze(cv, mode, job);
   let review = null;
+  let keywordMap = null;
   let aiStatus = 'skipped';
   let aiAttempts = [];
   let aiProvider = null;
@@ -126,31 +129,52 @@ app.post('/api/analyze', (req, _res, next) => {
   if (ai === 'true') {
     const abort = new AbortController();
     res.on('close', () => abort.abort());
-    // The overall AI time budget lives in reviewWithProviders; this signal
-    // only cancels the attempt when the client disconnects.
-    const outcome = await reviewWithProviders(db, key, { cv, mode, job, rules }, abort.signal);
-    review = outcome.review;
-    aiStatus = outcome.aiStatus;
-    aiAttempts = outcome.attempts;
-    aiProvider = outcome.provider;
+    // The overall AI time budget lives in providers.js; this signal only
+    // cancels the attempt when the client disconnects.
+    if (mode === 'match') {
+      const [reviewOutcome, keywordOutcome] = await Promise.all([
+        reviewWithProviders(db, key, { cv, mode, job, rules }, abort.signal),
+        mapKeywordsWithProviders(db, key, { cv, job }, abort.signal),
+      ]);
+      review = reviewOutcome.review;
+      keywordMap = keywordOutcome.keywordMap;
+      aiStatus = reviewOutcome.aiStatus;
+      aiAttempts = [...reviewOutcome.attempts, ...keywordOutcome.attempts];
+      aiProvider = reviewOutcome.provider ?? keywordOutcome.provider;
+    } else {
+      const outcome = await reviewWithProviders(db, key, { cv, mode, job, rules }, abort.signal);
+      review = outcome.review;
+      aiStatus = outcome.aiStatus;
+      aiAttempts = outcome.attempts;
+      aiProvider = outcome.provider;
+    }
     if (review) {
-      improvements = [...new Map([...review.improvements, ...rules.improvements].map(item => [item.label, item])).values()];
+      const keptRules = mode === 'match' && keywordMap
+        ? rules.improvements.filter(item => item.label === 'Durasi pengalaman')
+        : rules.improvements;
+      improvements = [...new Map([...review.improvements, ...keptRules].map(item => [item.label, item])).values()];
       annotatedCv = highlightQuotes(cv.slice(0, 16_000), improvements) ?? undefined;
     }
   }
+  const baseScore = keywordMap ? keywordMap.score : rules.score;
   if (res.destroyed) {
     await logAnalyzeRequest(req, {
       status: 'error', httpStatus: 499, mode, jobChars, aiRequested: ai === 'true',
       source: 'none', aiStatus: ai === 'true' ? 'aborted' : 'skipped',
       aiProvider: aiProvider?.name ?? null, aiModel: aiProvider?.model ?? null,
-      rulesScore: rules.score, aiAttempts,
+      rulesScore: baseScore, aiAttempts,
       errorMessage: 'Klien memutus koneksi sebelum hasil analisis dikirim.'
     });
     return;
   }
 
-  const finalScore = review ? Math.round(rules.score * 0.4 + review.score * 0.6) : rules.score;
+  const finalScore = review ? Math.round(baseScore * 0.4 + review.score * 0.6) : baseScore;
   const source = review ? 'hybrid' : 'rules';
+  const summary = review
+    ? review.summary
+    : keywordMap
+      ? keywordMap.matched.length + ' dari ' + keywordMap.mappings.length + ' kata kunci lowongan cocok dengan CV kamu.'
+      : rules.summary;
   const lastFailure = !review && aiAttempts.length ? aiAttempts[aiAttempts.length - 1]?.error ?? null : null;
   await logAnalyzeRequest(req, {
     status: 'ok',
@@ -163,7 +187,7 @@ app.post('/api/analyze', (req, _res, next) => {
     aiProvider: aiProvider?.name ?? null,
     aiModel: aiProvider?.model ?? null,
     score: finalScore,
-    rulesScore: rules.score,
+    rulesScore: baseScore,
     aiScore: review?.score ?? null,
     improvementsCount: improvements.length,
     errorMessage: lastFailure,
@@ -171,12 +195,25 @@ app.post('/api/analyze', (req, _res, next) => {
   });
 
   res.json({
-    ...rules, mode, source, aiFallback: ai === 'true' && !review,
+    ...rules,
+    mode,
+    source,
+    aiFallback: ai === 'true' && !review,
+    score: finalScore,
+    summary,
     improvements,
     ...(annotatedCv && { annotatedCv }),
-    ...(review && { rulesScore: rules.score, aiScore: review.score,
-      score: finalScore,
-      summary: review.summary })
+    ...(keywordMap && {
+      matched: keywordMap.matched,
+      missing: keywordMap.missing,
+      keywordMapping: {
+        source: 'ai',
+        jobKeywords: keywordMap.jobKeywords,
+        cvKeywords: keywordMap.cvKeywords,
+        mappings: keywordMap.mappings,
+      },
+    }),
+    ...(review && { rulesScore: baseScore, aiScore: review.score })
   });
 });
 

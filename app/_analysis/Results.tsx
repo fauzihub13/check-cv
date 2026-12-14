@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Keywords, Score } from '../_components/Score';
-import type { Check, Report } from './types';
+import type { Check, KeywordMapStatus, KeywordMapping, Report } from './types';
 
 function Criteria({ checks }: { checks: Check[] }) {
   return (
     <>
-      <h3>Rincian kualitas</h3>
+      <h3>Rincian format ATS</h3>
       <ul className="criteria">
         {checks.map(({ label, weight, met }) => (
           <li key={label}>
@@ -21,12 +21,63 @@ function Criteria({ checks }: { checks: Check[] }) {
   );
 }
 
+const mapStatusMeta: Record<KeywordMapStatus, { label: string; cls: string }> = {
+  matched: { label: 'Cocok', cls: 'status-pill met' },
+  partial: { label: 'Sebagian', cls: 'status-pill partial' },
+  missing: { label: 'Belum ada', cls: 'status-pill unmet' },
+};
+
+function KeywordMappingView({ mapping }: { mapping: KeywordMapping }) {
+  return (
+    <div className="keyword-mapping">
+      <div className="keyword-mapping-head">
+        <h3>Mapping kata kunci</h3>
+        <span className="source">Dipetakan AI</span>
+      </div>
+      <p className="cv-hint">
+        Perbandingan paralel kata kunci dari lowongan target dan kata kunci yang ditemukan di CV kamu.
+      </p>
+      <div className="keyword-parallel">
+        <div className="keyword-col">
+          <Keywords title="Kata kunci target lowongan" words={mapping.jobKeywords} />
+        </div>
+        <div className="keyword-col">
+          <Keywords title="Kata kunci di CV kamu" words={mapping.cvKeywords} />
+        </div>
+      </div>
+      <div className="keyword-group">
+        <h4>Pemetaan lowongan ke CV</h4>
+        <ul className="keyword-mapping-list">
+          {mapping.mappings.map((item) => {
+            const status = mapStatusMeta[item.status];
+            return (
+              <li key={item.jobKeyword} className="keyword-map-row">
+                <div className="keyword-map-top">
+                  <strong className="keyword-map-job">{item.jobKeyword}</strong>
+                  <span className={status.cls}>{status.label}</span>
+                </div>
+                <p className="keyword-map-cv">
+                  <span>Di CV kamu:</span>{' '}
+                  {item.cvKeyword ? <strong>{item.cvKeyword}</strong> : <span className="muted-val">Belum terlihat</span>}
+                </p>
+                <p className="keyword-map-note">{item.note}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 export default function Results({ report }: { report: Report }) {
   const title = useRef<HTMLHeadingElement>(null);
   const section = useRef<HTMLElement>(null);
   const hasAnnotatedCv = Boolean(report.annotatedCv?.length);
   const source = report.source === 'hybrid'
-    ? 'Aturan ' + report.rulesScore + ' · AI ' + report.aiScore
+    ? (report.mode === 'match' && report.keywordMapping
+      ? 'Kata kunci AI ' + report.rulesScore + ' · Review AI ' + report.aiScore
+      : 'Aturan ' + report.rulesScore + ' · AI ' + report.aiScore)
     : 'Penilaian berbasis aturan';
 
   useEffect(() => {
@@ -36,7 +87,9 @@ export default function Results({ report }: { report: Report }) {
 
   const detailsBlock = (
     <div id="details" className="report-card">
-      {report.mode === 'review' ? <Criteria checks={report.checks} /> : (
+      {report.mode === 'review' ? <Criteria checks={report.checks} /> : report.keywordMapping ? (
+        <KeywordMappingView mapping={report.keywordMapping} />
+      ) : (
         <>
           <h3>Kata kunci lowongan</h3>
           <Keywords title="Ditemukan" words={report.matched} variant="matched" />
@@ -61,7 +114,7 @@ export default function Results({ report }: { report: Report }) {
             </li>
           ))}
         </ol>
-      ) : <p id="no-recommendations" className="empty-advice">Semua kriteria dasar yang diperiksa sudah terpenuhi.</p>}
+      ) : <p id="no-recommendations" className="empty-advice">Semua kriteria format ATS dasar sudah terpenuhi di CV kamu.</p>}
     </div>
   );
 

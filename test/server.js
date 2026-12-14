@@ -36,6 +36,52 @@ const mock = createServer(async (req, res) => {
       return;
     }
     const input = JSON.parse(userContent);
+    if (input.task === 'keyword_mapping') {
+      if (!input.cv.includes('SQL') || !input.job.includes('Tableau')) {
+        res.writeHead(400).end('{}');
+        return;
+      }
+      const mapped = JSON.stringify(payload.model === 'invalid' ? { mappings: [] } : {
+        jobKeywords: ['Analis Data', 'Dashboard Tableau', 'SQL', 'Python', 'Power BI'],
+        cvKeywords: ['SQL', 'Python', 'Excel', 'Tableau', 'Visualisasi data', 'Otomasi data'],
+        mappings: [
+          {
+            jobKeyword: 'Dashboard Tableau',
+            cvKeyword: 'dashboard visualisasi data ... Tableau',
+            status: 'matched',
+            note: 'Sudah cocok dan langsung kelihatan di bagian pengalamanmu.'
+          },
+          {
+            jobKeyword: 'SQL',
+            cvKeyword: 'SQL',
+            status: 'matched',
+            note: 'Skill SQL sudah tertulis jelas di pengalaman dan keahlianmu.'
+          },
+          {
+            jobKeyword: 'Python',
+            cvKeyword: 'Python',
+            status: 'matched',
+            note: 'Skill Python sudah muncul rapi di CV kamu.'
+          },
+          {
+            jobKeyword: 'Analis Data',
+            cvKeyword: 'S1 Statistika / otomasi data',
+            status: 'partial',
+            note: 'Latar belakangmu nyambung, tapi istilah Analis Data belum disebut langsung di CV.'
+          },
+          {
+            jobKeyword: 'Power BI',
+            cvKeyword: null,
+            status: 'missing',
+            note: 'Belum ada di CV. Kalau pernah pakai, tambahin di proyek atau keahlian ya.'
+          }
+        ]
+      });
+      res.end(JSON.stringify(anthropic ? { content: [{ type: 'text', text: mapped }] } : {
+        choices: [{ message: { content: mapped } }]
+      }));
+      return;
+    }
     if (!input.cv.includes('SQL') || !input.rules.score ||
         (input.mode === 'match' && !input.job.includes('Tableau'))) {
       res.writeHead(400).end('{}');

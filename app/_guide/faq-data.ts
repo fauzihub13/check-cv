@@ -22,11 +22,11 @@ export const faqQuestions: FaqItem[] = [
   },
   {
     question: "Mengapa skor kualitas tinggi tetapi kecocokan rendah?",
-    answer: "CV yang lengkap bisa memakai istilah berbeda dari lowongan. Tempel deskripsi sepanjang 30–3.000 karakter yang memuat tugas dan persyaratan utama. Periksa daftar istilah yang belum ditemukan. Pencocokan dasar bisa melewatkan sinonim, jadi gunakan istilah lowongan hanya jika sesuai dengan pengalaman Anda.",
+    answer: "CV yang lengkap bisa memakai istilah berbeda dari lowongan. Tempel deskripsi sepanjang 30–3.000 karakter yang memuat tugas dan persyaratan utama. Tanpa AI, pencocokan dasar hanya mengecek kata yang sama persis sehingga bisa melewatkan sinonim. Jika AI tersedia dan kamu aktifkan, pemetaan kata kunci dilakukan oleh AI secara paralel antara lowongan dan CV.",
   },
   {
     question: "Apakah AI selalu digunakan?",
-    answer: "Analisis dasar berjalan tanpa AI. Jika opsi “Gunakan AI” tersedia dan Anda memilihnya, AI menilai isi CV dan bukti pengalaman sesuai mode. Bobotnya 60% untuk AI dan 40% untuk aturan dasar. Jika semua penyedia gagal, laporan menampilkan skor dasar beserta pemberitahuan.",
+    answer: "Analisis dasar berjalan tanpa AI. Jika opsi “Gunakan AI” tersedia dan kamu memilihnya, AI menilai isi CV dan di mode cocokkan lowongan juga memetakan kata kunci lowongan dan CV secara paralel. Bobotnya 60% untuk review AI dan 40% untuk skor dasar atau pemetaan kata kunci. Jika semua penyedia gagal, laporan menampilkan skor aturan dasar beserta pemberitahuan.",
   },
   {
     question: "Siapa yang menerima data CV saya?",

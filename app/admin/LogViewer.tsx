@@ -189,11 +189,14 @@ export default function LogViewer() {
                           <li key={idx}>
                             <span className={'log-badge ' + status.tone}>{status.text}</span>
                             <span className="attempt-target">
+                              {attempt.task === 'keywords' ? 'Kata kunci · ' : ''}
                               <strong>{attempt.provider}</strong> · {attempt.protocol} · {attempt.model}
                             </span>
                             <span className="attempt-detail">
                               {attempt.status === 'ok'
-                                ? `Skor AI ${attempt.aiScore ?? '-'} · ${attempt.improvementsCount ?? 0} koreksi`
+                                ? (attempt.task === 'keywords'
+                                  ? `Skor kata kunci ${attempt.aiScore ?? '-'} · ${attempt.mappedKeywordsCount ?? 0} kata kunci`
+                                  : `Skor AI ${attempt.aiScore ?? '-'} · ${attempt.improvementsCount ?? 0} koreksi`)
                                 : (attempt.error ?? 'Gagal')}
                             </span>
                             <span className="attempt-ms">{formatDuration(attempt.durationMs)}</span>
