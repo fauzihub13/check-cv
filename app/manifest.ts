@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Cek skor kualitas CV ATS dan kecocokan kata kunci dengan lowongan kerja secara gratis tanpa login.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f9fafb',
+    background_color: '#f5f6f4',
     theme_color: '#087a46',
     lang: 'id',
     icons: [

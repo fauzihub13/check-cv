@@ -186,13 +186,14 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   min-height: 44px;
   flex: none;
 }
-.brand-mark {
-  width: 26px;
-  height: 26px;
+.brand-mark-svg {
+  width: 28px;
+  height: 28px;
   flex: none;
-  background: var(--primary-signal);
-  mask: url('/brand.svg') center / contain no-repeat;
+  display: block;
 }
+.brand-mark-ink { fill: var(--ink); }
+.brand-mark-accent { fill: var(--primary-signal); }
 nav { gap: 22px; }
 .text-link {
   min-height: 44px;
@@ -483,7 +484,7 @@ dialog p:not(.eyebrow) { margin-block: 14px; color: var(--muted); line-height: 1
   .header-row { min-height: 58px; gap: 8px; }
   .header-controls { gap: 8px; }
   .brand { font-size: 1.02rem; gap: 7px; white-space: nowrap; }
-  .brand-mark { width: 22px; height: 22px; }
+  .brand-mark-svg { width: 24px; height: 24px; }
   nav { gap: 10px; }
   .text-link { font-size: .76rem; white-space: nowrap; }
   .nav-pill { padding: 6px 9px; }
@@ -494,7 +495,7 @@ dialog p:not(.eyebrow) { margin-block: 14px; color: var(--muted); line-height: 1
 @media (max-width: 480px) {
   .privacy-extra { display: none; }
   .brand { font-size: .95rem; gap: 6px; }
-  .brand-mark { width: 20px; height: 20px; }
+  .brand-mark-svg { width: 22px; height: 22px; }
   nav { gap: 8px; }
   .text-link { font-size: .71rem; }
   .nav-pill { padding: 5px 8px; }

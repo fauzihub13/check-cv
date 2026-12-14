@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BrandMark } from './PixelIcons';
 import ThemeToggle from './ThemeToggle';
 
 export default function Header({ children }: { children: ReactNode }) {
@@ -8,7 +9,7 @@ export default function Header({ children }: { children: ReactNode }) {
       <header className="site-header">
         <div className="shell header-row">
           <a className="brand" href="/">
-            <span className="brand-mark" aria-hidden="true" />
+            <BrandMark />
             <span className="brand-name">Periksa CV</span>
           </a>
           <div className="header-controls">

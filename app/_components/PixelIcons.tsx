@@ -1,3 +1,25 @@
+export function BrandMark() {
+  return (
+    <svg
+      className="brand-mark-svg pixel-icon"
+      aria-hidden="true"
+      viewBox="0 0 28 28"
+      shapeRendering="crispEdges"
+    >
+      <path
+        className="brand-mark-ink"
+        fillRule="evenodd"
+        d="M2 2h12v2h2v8h-2v2H6v12H2V2Zm4 4v4h6V6H6Z"
+      />
+      <path
+        className="brand-mark-accent"
+        d="M10 18h2v2h2v2h2v-2h2v-2h2v-2h2v-2h2v-2h2v4h-2v2h-2v2h-2v2h-2v2h-2v2h-4v-2h-2v-2h-2v-4Z"
+      />
+      <rect className="brand-mark-accent" x="22" y="2" width="4" height="4" />
+    </svg>
+  );
+}
+
 export function PixelDocIcon() {
   return (
     <svg className="icon pixel-icon" aria-hidden="true" viewBox="0 0 16 16" shapeRendering="crispEdges">
