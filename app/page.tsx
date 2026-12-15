@@ -127,7 +127,10 @@ export default function HomePage() {
             <a className="footer-domain" href="/">periksa.cv</a>
             <span className="footer-note">Pemeriksaan struktur CV dan kecocokan lowongan tanpa menyimpan file.</span>
           </div>
-          <a className="text-link footer-admin" href="/admin">Akses admin</a>
+          <div className="footer-links">
+            <a className="text-link footer-admin" href="/cara-kerja">Alur kerja</a>
+            <a className="text-link footer-admin" href="/admin">Akses admin</a>
+          </div>
         </div>
       </footer>
     </>

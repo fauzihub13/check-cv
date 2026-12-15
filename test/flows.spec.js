@@ -348,6 +348,34 @@ test('unduh laporan PDF berjalan penuh di browser tanpa hit server dan menghasil
   await expect(page.locator('#export-note')).toContainText('tidak disimpan di server');
 });
 
+test('halaman alur kerja merender 4 ilustrasi Lottie 2D tanpa galat CSP dan responsif di ponsel', async ({ page }) => {
+  const consoleErrors = [];
+  page.on('console', msg => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', err => consoleErrors.push(err.message));
+
+  await page.goto('/cara-kerja');
+  await expect(page.getByRole('heading', { name: /Bagaimana Periksa CV memproses dokumen Anda/ })).toBeVisible();
+  await expect(page.locator('.lottie-viewport svg')).toHaveCount(4);
+
+  const toggle = page.locator('#toggle-all-motion');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByRole('radio', { name: 'Aturan dasar' }).check();
+  await expect(page.locator('#compare-panel')).toContainText('100% skor 7 aturan format ATS');
+  await page.getByRole('radio', { name: 'Hybrid AI + Roasting' }).check();
+  await expect(page.locator('#compare-panel')).toContainText('proses roasting terpisah');
+  await expect(page.locator('main')).not.toContainText('/api/');
+
+  await page.setViewportSize({ width: 375, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(consoleErrors).toEqual([]);
+});
+
 test('maksimal 10 model saat beberapa permintaan disimpan bersamaan', async ({ request }) => {
   const login = await request.post('/api/admin/login', { data: { email, password } });
   expect(login.status()).toBe(200);

@@ -10,6 +10,7 @@ export default function Navigation() {
     <>
       <nav aria-label="Panduan">
         <a className="text-link" href="#cara-skor">Cara penilaian</a>
+        <a className="text-link nav-flow" href="/cara-kerja">Alur kerja</a>
         <a className="text-link" href="#faq">FAQ</a>
         <button type="button" className="text-link nav-pill" id="privacy-open" aria-haspopup="dialog"
           onClick={() => privacy.current?.showModal()}>

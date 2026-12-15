@@ -120,8 +120,10 @@ export async function mountFrontend(app, { dev, hostname, port }) {
   }
 
   app.get('/index.html', (_req, res) => res.redirect(301, '/'));
+  app.get('/cara-kerja.html', (_req, res) => res.redirect(301, '/cara-kerja'));
   app.get('/admin.html', (_req, res) => res.redirect(301, '/admin'));
   app.get('/', staticPage('index.html', { cacheControl: 'public, max-age=0, must-revalidate' }));
+  app.get('/cara-kerja', staticPage('cara-kerja.html', { cacheControl: 'public, max-age=0, must-revalidate' }));
   app.get('/admin', staticPage('admin.html', {
     cacheControl: 'no-store',
     robotsTag: 'noindex, nofollow',
