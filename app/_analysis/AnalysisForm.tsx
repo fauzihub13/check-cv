@@ -132,7 +132,7 @@ export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: 
                     clearResult();
                     setAiSelected(event.target.checked);
                   }} />
-                <span>Gunakan AI <small>Teks CV dan lowongan akan dikirim ke penyedia AI yang dikonfigurasi.</small></span>
+                <span>Gunakan AI <small>Teks CV dan lowongan akan dicek menggunakan AI yang tersedia.</small></span>
               </label>
             )}
             <label id="roast-field" className="check-label check-roast">
@@ -145,8 +145,8 @@ export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: 
                 Roasting CV
                 <small>
                   {aiAvailable
-                    ? 'Kritik pedas pakai bahasa gaul soal CV dan kecocokan lowongan.'
-                    : 'Kritik pedas pakai bahasa gaul berdasarkan hasil cek CV dan kecocokan lowongan.'}
+                    ? 'Kritik pedas soal CV dan kecocokan lowongan.'
+                    : 'Kritik pedas berdasarkan hasil cek CV dan kecocokan lowongan.'}
                 </small>
               </span>
             </label>
