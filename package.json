@@ -12,7 +12,8 @@
     "migrate:sqlite": "node --env-file-if-exists=.env src/migrate-sqlite.js",
     "seed:admin": "node --env-file-if-exists=.env src/seed.js",
     "pretest": "npm run build",
-    "test": "npm run test:db && playwright test",
+    "test": "npm run test:unit && npm run test:db && playwright test",
+    "test:unit": "node --test test/providers.js",
     "test:db": "node --env-file-if-exists=.env.test.local --test test/migration.js"
   },
   "dependencies": {

@@ -35,6 +35,10 @@ const mock = createServer(async (req, res) => {
         : { choices: [{ message: { content: 'OK' } }] }));
       return;
     }
+    if (openai && (payload.response_format?.type !== 'json_object' || payload.max_tokens !== undefined || payload.max_completion_tokens !== undefined)) {
+      res.writeHead(400).end(JSON.stringify({ error: { message: 'OpenAI payload harus mengirim response_format json_object tanpa batas max_tokens.' } }));
+      return;
+    }
     const input = JSON.parse(userContent);
     const systemPrompt = anthropic
       ? payload.system

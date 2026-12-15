@@ -217,7 +217,7 @@ export default function Results({
       {report.improvements.length ? (
         <ol id="recommendations">
           {report.improvements.map(({ label, advice, quote, replacement, reason }, index) => (
-            <li key={label}>
+            <li key={label + '-' + index}>
               <div className="rec-head">
                 <span className="rec-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                 <strong className="rec-title">{label}</strong>
