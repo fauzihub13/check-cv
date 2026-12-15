@@ -7,7 +7,7 @@ import type { Mode, Report, RoastRequest } from './types';
 
 type AnalysisFormProps = {
   aiAvailable: boolean;
-  onReport: (report: Report | null) => void;
+  onReport: (report: Report | null, fileName?: string | null) => void;
   onTriggerRoast: (payload: RoastRequest) => void;
 };
 
@@ -70,7 +70,7 @@ export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: 
     setBusy(true);
     try {
       const result = await request<Report>('analyze', { method: 'POST', body });
-      onReport(result);
+      onReport(result, file.name);
       if (roastSelected) {
         onTriggerRoast({ file, mode, job: matching ? trimmedJob : '' });
       }

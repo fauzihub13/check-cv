@@ -431,6 +431,30 @@
   border: 1px solid var(--border);
   border-left: 3px solid var(--primary-signal);
 }
+.result-summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.result-export-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+.download-pdf-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: .84rem;
+  flex: none;
+}
+.download-pdf-btn .icon { color: var(--primary-signal); }
+.export-note {
+  font: 400 .75rem/1.45 var(--mono);
+  color: var(--muted);
+}
 .summary-label {
   display: block;
   margin-bottom: 8px;
@@ -813,6 +837,8 @@
   .drag-label { display: none; }
   .drag-label + .pick { text-transform: none; }
   .result-inner { padding: 18px 14px; }
+  .result-export-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .download-pdf-btn { width: 100%; }
   .roast-bar { padding: 8px 12px; font-size: .68rem; }
   .roast-body { padding: 15px; }
   .roast-points { grid-template-columns: 1fr; }

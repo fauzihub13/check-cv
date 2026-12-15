@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { PixelFlameIcon } from '../_components/PixelIcons';
+import { useEffect, useRef, useState } from 'react';
+import { PixelDownloadIcon, PixelFlameIcon } from '../_components/PixelIcons';
 import { Keywords, Score } from '../_components/Score';
+import { downloadReportPdf } from './pdfReport';
 import type { Check, KeywordMapStatus, KeywordMapping, Report, RoastHeat, RoastState } from './types';
 
 function Criteria({ checks }: { checks: Check[] }) {
@@ -162,14 +163,17 @@ function RoastPanel({ roast, onRetry }: { roast: RoastState; onRetry: () => void
 export default function Results({
   report,
   roast,
+  fileName,
   onRetryRoast,
 }: {
   report: Report;
   roast: RoastState;
+  fileName?: string | null;
   onRetryRoast: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   const section = useRef<HTMLElement>(null);
+  const [exportState, setExportState] = useState<'idle' | 'done' | 'error'>('idle');
   const hasAnnotatedCv = Boolean(report.annotatedCv?.length);
   const source = report.source === 'hybrid'
     ? (report.mode === 'match' && report.keywordMapping
@@ -178,9 +182,20 @@ export default function Results({
     : 'Penilaian berbasis aturan';
 
   useEffect(() => {
+    setExportState('idle');
     title.current?.focus({ preventScroll: true });
     section.current?.scrollIntoView({ block: 'start' });
   }, [report]);
+
+  function handleDownloadPdf() {
+    try {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      downloadReportPdf({ report, roast, fileName, dark });
+      setExportState('done');
+    } catch {
+      setExportState('error');
+    }
+  }
 
   const detailsBlock = (
     <div id="details" className="report-card">
@@ -241,12 +256,34 @@ export default function Results({
                 </h2>
                 <Score score={report.score} label="Skor analisis" source={source} />
               </div>
-              <div className="summary-box">
-                <span className="summary-label">RINGKASAN EVALUASI</span>
-                <p id="summary">{report.summary}</p>
-                {report.aiFallback && (
-                  <p id="fallback" className="notice">AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.</p>
-                )}
+              <div className="result-summary-col">
+                <div className="summary-box">
+                  <span className="summary-label">RINGKASAN EVALUASI</span>
+                  <p id="summary">{report.summary}</p>
+                  {report.aiFallback && (
+                    <p id="fallback" className="notice">AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.</p>
+                  )}
+                </div>
+                <div className="result-export-row">
+                  <button
+                    type="button"
+                    id="download-pdf"
+                    className="secondary download-pdf-btn"
+                    onClick={handleDownloadPdf}
+                  >
+                    <PixelDownloadIcon />
+                    <span>{exportState === 'done' ? 'Unduh ulang PDF' : 'Unduh laporan PDF'}</span>
+                  </button>
+                  <span className="export-note" id="export-note">
+                    {exportState === 'error'
+                      ? 'Gagal membuat file PDF di browser. Coba lagi.'
+                      : exportState === 'done'
+                        ? 'PDF dibuat langsung di browser (tidak disimpan di server).'
+                        : roast.status === 'loading'
+                          ? 'Dibuat lokal di browser · tunggu roasting selesai agar ikut masuk PDF.'
+                          : 'Dibuat langsung di browser · 0 file disimpan di server.'}
+                  </span>
+                </div>
               </div>
             </div>
 

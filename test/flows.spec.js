@@ -1,5 +1,6 @@
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { docx, job, lines, pdf } from './fixtures.js';
 import { analyze } from '../src/analysis.js';
 
@@ -303,6 +304,48 @@ test('roasting CV berjalan lewat API terpisah pada mode review dan match', async
   expect(badMode.status()).toBe(400);
   const shortJob = await request.post('/api/roast', { multipart: { mode: 'match', cv: pdfFile, job: 'Pendek' } });
   expect(shortJob.status()).toBe(400);
+});
+
+test('unduh laporan PDF berjalan penuh di browser tanpa hit server dan menghasilkan PDF valid', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('File CV').setInputFiles(pdfFile);
+  await page.getByLabel('Roasting CV', { exact: false }).check();
+  await page.getByRole('button', { name: 'Analisis CV' }).click();
+  await expect(page.locator('#score')).toHaveText('90');
+  await expect(page.locator('#roast-points li')).toHaveCount(1);
+
+  const networkAfterClick = [];
+  page.on('request', req => {
+    if (!req.url().startsWith('blob:')) networkAfterClick.push(req.url());
+  });
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#download-pdf').click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^periksa-cv-review-rina-\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect(networkAfterClick).toEqual([]);
+
+  const filePath = await download.path();
+  const bytes = new Uint8Array(readFileSync(filePath));
+  expect(Buffer.from(bytes.slice(0, 8)).toString('ascii')).toBe('%PDF-1.4');
+
+  const task = getDocument({ data: bytes, useSystemFonts: true, disableFontFace: true });
+  const parsed = await task.promise;
+  expect(parsed.numPages).toBeGreaterThanOrEqual(1);
+  let extracted = '';
+  for (let p = 1; p <= parsed.numPages; p++) {
+    const content = await (await parsed.getPage(p)).getTextContent();
+    extracted += content.items.map(item => ('str' in item ? item.str : '')).join(' ') + '\n';
+  }
+  await task.destroy();
+  expect(extracted).toContain('Periksa CV');
+  expect(extracted).toContain('90');
+  expect(extracted).toContain('Format tanggal');
+  expect(extracted).toContain('REAL TALK');
+  expect(extracted).not.toContain('NASKAH CV');
+  expect(extracted).not.toContain('Teks CV dengan tanda koreksi');
+  await expect(page.locator('#export-note')).toContainText('tidak disimpan di server');
 });
 
 test('maksimal 10 model saat beberapa permintaan disimpan bersamaan', async ({ request }) => {

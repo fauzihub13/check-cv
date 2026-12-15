@@ -91,3 +91,11 @@ export function PixelFlameIcon() {
     </svg>
   );
 }
+
+export function PixelDownloadIcon() {
+  return (
+    <svg className="icon pixel-icon" aria-hidden="true" viewBox="0 0 16 16" shapeRendering="crispEdges">
+      <path fill="currentColor" d="M7 2h2v7H7V2ZM5 7h2v2H5V7Zm4 0h2v2H9V7ZM7 9h2v2H7V9ZM2 11h2v2h8v-2h2v4H2v-4Z" />
+    </svg>
+  );
+}

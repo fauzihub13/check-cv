@@ -12,6 +12,7 @@ import type { Report, RoastReport, RoastRequest, RoastState } from './types';
 export default function Workspace() {
   const [aiAvailable, setAiAvailable] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
+  const [reportFileName, setReportFileName] = useState<string | null>(null);
   const [roast, setRoast] = useState<RoastState>({ status: 'idle' });
   const roastAbort = useRef<AbortController | null>(null);
   const lastRoastPayload = useRef<RoastRequest | null>(null);
@@ -61,8 +62,9 @@ export default function Workspace() {
     if (lastRoastPayload.current) triggerRoast(lastRoastPayload.current);
   }, [triggerRoast]);
 
-  const handleReport = useCallback((next: Report | null) => {
+  const handleReport = useCallback((next: Report | null, fileName?: string | null) => {
     setReport(next);
+    setReportFileName(next ? (fileName ?? null) : null);
     if (!next) clearRoast();
   }, [clearRoast]);
 
@@ -109,7 +111,14 @@ export default function Workspace() {
           />
         </div>
       </section>
-      {report && <Results report={report} roast={roast} onRetryRoast={retryRoast} />}
+      {report && (
+        <Results
+          report={report}
+          roast={roast}
+          fileName={reportFileName}
+          onRetryRoast={retryRoast}
+        />
+      )}
       <ScoringGuide aiAvailable={aiAvailable} />
     </>
   );
