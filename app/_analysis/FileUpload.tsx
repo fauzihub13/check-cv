@@ -51,7 +51,7 @@ export default function FileUpload({ inputRef, file, disabled, invalid, onSelect
         }}
         onDrop={drop}>
         <input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx" aria-label="File CV"
-          aria-describedby="file-help" aria-invalid={invalid || undefined} disabled={disabled} ref={inputRef}
+          aria-describedby="file-help file-note" aria-invalid={invalid || undefined} disabled={disabled} ref={inputRef}
           onChange={event => {
             select(event.currentTarget.files);
             event.currentTarget.value = '';
@@ -67,6 +67,9 @@ export default function FileUpload({ inputRef, file, disabled, invalid, onSelect
           <span id="file-help">PDF, DOC, atau DOCX · Maks. 5 MB</span>
         </span>
       </label>
+      <p className="file-note" id="file-note">
+        Hanya mendukung PDF dan Word (DOC/DOCX) yang berisi teks. Teks di dalam gambar atau file hasil scan belum didukung.
+      </p>
       {file && (
         <div className="selected" id="selected">
           <div className="selected-file">

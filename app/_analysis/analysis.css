@@ -274,6 +274,12 @@
 .drop:has(+ .selected:not([hidden])) .drop-copy { flex: 1; min-width: 0; }
 .drop:has(+ .selected:not([hidden])) .drag-label { display: none; }
 .drop:has(+ .selected:not([hidden])) .pick { text-transform: none; }
+.file-note {
+  margin: 8px 2px 0;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
 
 .selected {
   margin-top: 10px;
