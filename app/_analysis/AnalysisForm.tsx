@@ -67,12 +67,13 @@ export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: 
     body.set('mode', mode);
     if (matching) body.set('job', trimmedJob);
     if (usingAi) body.set('ai', 'true');
+    if (roastSelected) body.set('roast', 'true');
     setBusy(true);
     try {
       const result = await request<Report>('analyze', { method: 'POST', body });
       onReport(result, file.name);
       if (roastSelected) {
-        onTriggerRoast({ file, mode, job: matching ? trimmedJob : '' });
+        onTriggerRoast({ token: result.roastToken, file, mode, job: matching ? trimmedJob : '' });
       }
     } catch (error) {
       setIssue({ message: errorMessage(error) });

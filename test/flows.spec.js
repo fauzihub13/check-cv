@@ -2,6 +2,7 @@ import { createReadStream, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { docx, job, lines, pdf } from './fixtures.js';
+import { scannedPdf, installed } from './scan.js';
 import { analyze } from '../src/analysis.js';
 
 const email = 'admin@example.test';
@@ -216,6 +217,8 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await expect(publicPage.locator('#score')).toHaveText('71');
 
   const logData = await (await page.request.get('/api/admin/logs?limit=20')).json();
+  expect(logData.logs.some(entry => entry.extraction?.words === 34 && entry.extraction.chars > 200)).toBe(true);
+  expect(logData.logs.some(entry => entry.extraction?.reused)).toBe(true);
   const rawLogs = JSON.stringify(logData);
   expect(rawLogs).not.toContain('rina.pdf');
   expect(rawLogs).not.toContain('Statistika');
@@ -278,7 +281,11 @@ test('aturan format ATS memvalidasi tanggal, kebersihan teks, dan tanpa batas pa
 test('roasting CV berjalan lewat API terpisah pada mode review dan match', async ({ page, request }) => {
   const roastRequests = [];
   page.on('request', req => {
-    if (req.url().endsWith('/api/roast')) roastRequests.push(req.method());
+    if (req.url().endsWith('/api/roast')) {
+      expect(req.postDataBuffer().toString()).toContain('name="token"');
+      expect(req.postDataBuffer().toString()).not.toContain('filename=');
+      roastRequests.push(req.method());
+    }
   });
 
   await page.goto('/');
@@ -395,5 +402,29 @@ test('maksimal 10 model saat beberapa permintaan disimpan bersamaan', async ({ r
   } finally {
     for (const response of saved) await request.delete(path + '/' + (await response.json()).id);
     await request.post('/api/admin/logout');
+  }
+});
+
+test('OCR lokal menampilkan peringatan ATS di layar dan PDF serta memakai token sekali pakai', async ({ page, request }) => {
+  test.skip(!installed, 'Perlu Poppler dan Tesseract ind+eng');
+  await page.goto('/');
+  await page.getByLabel('File CV').setInputFiles({ ...pdfFile, buffer: scannedPdf() });
+  await page.getByLabel('Roasting CV', { exact: false }).check();
+  const analysis = page.waitForResponse(res => res.url().endsWith('/api/analyze'));
+  await page.getByRole('button', { name: 'Analisis CV' }).click();
+  const { roastToken } = await (await analysis).json();
+  expect(roastToken).toBeTruthy();
+  await expect(page.locator('#result .notice').filter({ hasText: 'OCR' })).toBeVisible();
+  await expect(page.locator('#roast-points li').first()).toBeVisible();
+  const replay = await request.post('/api/roast', { multipart: { mode: 'review', token: roastToken } });
+  expect(replay.status()).toBe(410);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download-pdf').click()]);
+  const task = getDocument({ data: new Uint8Array(readFileSync(await download.path())), useSystemFonts: true, disableFontFace: true });
+  try {
+    const first = await (await task.promise).getPage(1);
+    const content = await first.getTextContent();
+    expect(content.items.map(item => item.str).join(' ')).toContain('OCR');
+  } finally {
+    await task.destroy();
   }
 });

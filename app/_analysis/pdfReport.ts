@@ -562,9 +562,8 @@ export function buildReportPdfBytes({ report, roast, fileName, dark = false }: P
   const rightColX = MARGIN_X + 16 + leftColW + 16;
   const rightColW = CONTENT_W - 32 - leftColW - 16;
   const summaryLines = wrapText(report.summary, rightColW - summaryPad * 2, 'F1', 9.5);
-  const fallbackLines = report.aiFallback
-    ? wrapText('AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.', rightColW - summaryPad * 2 - 6, 'F1', 8.2)
-    : [];
+  const notices = [report.extractionNotice, report.aiFallback && 'AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.'];
+  const fallbackLines = notices.flatMap(note => note ? wrapText(note, rightColW - summaryPad * 2 - 6, 'F1', 8.2) : []);
   const summaryBoxH = Math.max(
     86,
     24 + summaryLines.length * 13.5 + (fallbackLines.length ? 14 + fallbackLines.length * 11.5 : 0) + 12

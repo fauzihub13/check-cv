@@ -31,7 +31,30 @@ Untuk instalasi baru, siapkan akun di bagian [Admin dan penyedia AI](#admin-dan-
 npm run dev
 ```
 
-Buka http://127.0.0.1:3000. Skor dan saran dasar langsung tersedia. PDF hasil pindai perlu dikonversi menjadi dokumen dengan teks yang dapat disalin terlebih dahulu.
+Buka http://127.0.0.1:3000. Skor dan saran dasar langsung tersedia.
+
+### Ekstraksi PDF dan OCR di server
+
+Pasang Poppler dan Tesseract 5 beserta data bahasa Indonesia dan Inggris pada host yang menjalankan Node.js. Untuk Debian atau Ubuntu gunakan perintah berikut.
+
+```sh
+sudo apt-get update
+sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-ind tesseract-ocr-eng
+```
+
+Di macOS gunakan `brew install poppler tesseract tesseract-lang`. Pastikan pengguna yang menjalankan service punya akses ke semua perintah berikut dan daftar bahasa mencakup `ind` serta `eng`.
+
+```sh
+command -v pdfinfo pdftotext pdftoppm tesseract
+tesseract --list-langs
+npm run test:unit
+```
+
+PDF.js membaca teks dan isian formulir. Poppler mencoba halaman dengan teks minim atau rusak. Untuk halaman yang masih memerlukan OCR, server merender satu per satu dalam skala abu-abu dan menjalankan Tesseract melalui stdin/stdout. PDF maksimal 30 halaman, termasuk maksimal 5 halaman yang memerlukan OCR. Dokumen melebihi batas OCR ditolak. DOC dan DOCX menggunakan word-extractor dengan pembacaan XML tambahan untuk DOCX. Untuk Word berisi gambar, ekspor ke PDF terlebih dahulu.
+
+Setiap proses Node.js menjalankan satu tugas OCR dengan `OMP_THREAD_LIMIT=1`, maksimal 5 dokumen menunggu, batas tunggu 45 detik dan batas eksekusi 45 detik per dokumen. Gunakan satu proses pada VPS kecil. Atur timeout reverse proxy agar mencakup antrean, OCR, dan analisis AI bila aktif (misalnya 240 detik). Jika alat sistem belum tersedia, dokumen teks tetap dapat diproses. Uji integrasi OCR dilewati bila alat atau data bahasa tidak tersedia.
+
+Server mendeteksi kolom `analysis_logs.extraction` saat startup. Pada tabel lama tanpa kolom itu, statistik ekstraksi disimpan bersama rincian AI di JSON `ai_attempts`. Tidak perlu migrasi atau hak `ALTER`. Log mencatat metode, jumlah kata dan karakter, serta statistik OCR tanpa isi CV. Jika roasting dipilih, server menyimpan sementara teks di RAM maksimal 60 detik untuk token sekali pakai, hingga 50 permintaan per proses. Jika token tidak tersedia, browser mengunggah ulang file.
 
 ## Migrasi dari SQLite
 

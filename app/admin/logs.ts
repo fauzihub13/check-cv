@@ -24,6 +24,15 @@ export type AnalysisLog = {
   mode: string | null;
   fileExt: string | null;
   fileSize: number | null;
+  extraction: {
+    method: string;
+    words: number;
+    chars: number;
+    ocrPages?: number;
+    confidence?: number;
+    poppler?: string;
+    reused?: boolean;
+  } | null;
   jobChars: number | null;
   aiRequested: boolean;
   source: 'rules' | 'hybrid' | 'ai' | 'none';

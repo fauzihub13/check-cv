@@ -10,7 +10,7 @@ export const faqQuestions: FaqItem[] = [
   },
   {
     question: "Mengapa file CV saya gagal dibaca?",
-    answer: "Unggah satu PDF, DOC, atau DOCX berukuran maksimal 5 MB. Untuk PDF, batasnya 30 halaman. Coba salin beberapa kalimat dari file Anda. Jika teks tidak bisa dipilih, ekspor ulang dari dokumen asli atau gunakan pengenalan teks (OCR) pada hasil pindai. Lepaskan proteksi kata sandi sebelum mengunggah.",
+    answer: "Unggah satu PDF, DOC, atau DOCX berukuran maksimal 5 MB. PDF boleh berisi hingga 30 halaman. Server mencoba membaca hasil pindai dengan OCR lokal untuk maksimal 5 halaman PDF yang memerlukannya. Untuk hasil terbaik, ekspor dokumen dengan teks yang bisa disalin dan lepaskan proteksi kata sandi.",
   },
   {
     question: "Mengapa bagian yang sudah saya tulis belum terdeteksi?",

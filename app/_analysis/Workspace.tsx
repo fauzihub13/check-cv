@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { errorMessage, request } from '../_lib/api';
+import { ApiError, errorMessage, request } from '../_lib/api';
 import { PixelShieldIcon } from '../_components/PixelIcons';
 import ScoringGuide from '../_guide/ScoringGuide';
 import AnalysisForm from './AnalysisForm';
@@ -41,15 +41,22 @@ export default function Workspace() {
     roastAbort.current?.abort();
     const controller = new AbortController();
     roastAbort.current = controller;
-    lastRoastPayload.current = payload;
+    lastRoastPayload.current = { ...payload, token: undefined };
     setRoast({ status: 'loading' });
 
     const body = new FormData();
-    body.set('cv', payload.file);
+    if (payload.token) body.set('token', payload.token);
+    else body.set('cv', payload.file);
     body.set('mode', payload.mode);
     if (payload.mode === 'match') body.set('job', payload.job);
 
-    request<RoastReport>('roast', { method: 'POST', body, signal: controller.signal })
+    const send = () => request<RoastReport>('roast', { method: 'POST', body, signal: controller.signal });
+    send().catch(error => {
+      if (!payload.token || !(error instanceof ApiError) || error.status !== 410) throw error;
+      body.delete('token');
+      body.set('cv', payload.file);
+      return send();
+    })
       .then(data => {
         if (!controller.signal.aborted) setRoast({ status: 'ready', data });
       })

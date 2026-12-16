@@ -174,6 +174,17 @@ export default function LogViewer() {
                   </div>
                 </div>
 
+                {log.extraction && (
+                  <p className="log-provider">
+                    <strong>{log.extraction.method.toUpperCase()}</strong>
+                    {' · '}{log.extraction.words} kata · {log.extraction.chars} karakter
+                    {log.extraction.ocrPages && ` · OCR ${log.extraction.ocrPages} halaman`}
+                    {log.extraction.confidence != null && ` · Keyakinan terendah ${log.extraction.confidence}%`}
+                    {log.extraction.poppler === 'missing' && ' · Poppler belum terpasang'}
+                    {log.extraction.reused && ' · Hasil dipakai ulang'}
+                  </p>
+                )}
+
                 {log.aiProvider && (
                   <p className="log-provider">
                     Penyedia: <strong>{log.aiProvider}</strong> ({log.aiModel})

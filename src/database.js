@@ -44,6 +44,7 @@ const schema = [
     duration_ms INT UNSIGNED NOT NULL DEFAULT 0,
     error_message VARCHAR(300) NULL,
     ai_attempts JSON NULL,
+    extraction JSON NULL,
     INDEX idx_analysis_logs_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
 ];
@@ -63,10 +64,13 @@ export function databaseOptions(env) {
   };
 }
 
-export async function openStore() {
-  const pool = mysql.createPool(databaseOptions(process.env));
+export async function openStore(env = process.env) {
+  const pool = mysql.createPool(databaseOptions(env));
   try {
     for (const statement of schema) await pool.query(statement);
+    const [columns] = await pool.query("SHOW COLUMNS FROM analysis_logs LIKE 'extraction'");
+    // Existing installations may only have CREATE, not ALTER.
+    pool.hasExtractionColumn = columns.length > 0;
     return pool;
   } catch (error) {
     await pool.end();

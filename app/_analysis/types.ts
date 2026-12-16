@@ -28,6 +28,8 @@ export type KeywordMapping = {
 };
 
 export type Report = {
+  roastToken?: string;
+  extractionNotice?: string;
   score: number;
   summary: string;
   improvements: Improvement[];
@@ -60,6 +62,7 @@ export type RoastReport = {
 };
 
 export type RoastRequest = {
+  token?: string;
   file: File;
   mode: Mode;
   job: string;

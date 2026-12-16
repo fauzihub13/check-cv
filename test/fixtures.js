@@ -18,6 +18,10 @@ export function pdf(content = lines) {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream'
   ];
+  return pdfObjects(objects);
+}
+
+export function pdfObjects(objects) {
   let file = '%PDF-1.4\n';
   const offsets = objects.map((value, index) => {
     const offset = Buffer.byteLength(file);
@@ -25,9 +29,9 @@ export function pdf(content = lines) {
     return offset;
   });
   const xref = Buffer.byteLength(file);
-  file += 'xref\n0 6\n0000000000 65535 f \n';
+  file += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
   file += offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('');
-  file += 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  file += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
   return Buffer.from(file);
 }
 

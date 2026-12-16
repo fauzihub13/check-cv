@@ -1,4 +1,5 @@
 import express from 'express';
+import { randomBytes } from 'node:crypto';
 import multer from 'multer';
 import { rateLimit } from 'express-rate-limit';
 import { openStore } from './database.js';
@@ -22,7 +23,7 @@ const production = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT || 3000);
 const hostname = process.env.HOST || '127.0.0.1';
 const parseJSON = express.json({ limit: '16kb' });
-const upload = multer({ limits: { fileSize: MAX_FILE, files: 1, fields: 3, fieldSize: 12_000, parts: 5 } });
+const upload = multer({ limits: { fileSize: MAX_FILE, files: 1, fields: 4, fieldSize: 12_000, parts: 6 } });
 const cookieOptions = { httpOnly: true, secure: production, sameSite: 'strict', path: '/' };
 const cookieName = production ? '__Host-telaah' : 'telaah';
 const limit = (max, windowMs) => rateLimit({ limit: max, windowMs, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -63,17 +64,52 @@ app.get('/api/settings', async (_req, res) => {
   res.json({ aiAvailable: Boolean(key) && await hasEnabledProvider(db) });
 });
 
+// Only retain extracted text for an explicitly requested follow-up, never the file.
+const pendingRoasts = new Map();
+function reserveRoast(cv, file, stats) {
+  if (pendingRoasts.size >= 50) pendingRoasts.delete(pendingRoasts.keys().next().value);
+  const token = randomBytes(32).toString('base64url');
+  pendingRoasts.set(token, { cv, meta: extractFileMeta(file), stats });
+  setTimeout(() => pendingRoasts.delete(token), 60_000).unref();
+  return token;
+}
+
+async function requestCV(req, res, token) {
+  if (token !== undefined) {
+    const cached = pendingRoasts.get(token);
+    if (!cached) throw new DocumentError('Sesi roasting berakhir. Unggah kembali CV.', 410);
+    pendingRoasts.delete(token);
+    req.analyzeMeta.file = cached.meta;
+    req.analyzeMeta.extraction = { ...cached.stats, reused: true };
+    return cached.cv;
+  }
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  res.once('close', cancel);
+  const stats = {};
+  req.analyzeMeta.extraction = stats;
+  try {
+    return await readCV(req.file, stats, controller.signal);
+  } catch (error) {
+    if (controller.signal.aborted) return null;
+    throw error;
+  } finally {
+    res.off('close', cancel);
+  }
+}
+
 function logAnalyzeRequest(req, details) {
   if (req.analyzeMeta?.logged) return Promise.resolve();
   if (req.analyzeMeta) req.analyzeMeta.logged = true;
   const startedAt = req.analyzeMeta?.startedAt ?? Date.now();
-  const { fileExt, fileSize } = extractFileMeta(req.file);
+  const { fileExt, fileSize } = req.analyzeMeta?.file ?? extractFileMeta(req.file);
   const bodyMode = typeof req.body?.mode === 'string' ? req.body.mode : null;
   const bodyAi = req.body?.ai === 'true';
   return recordAnalysisLog(db, {
     mode: bodyMode,
     fileExt,
     fileSize,
+    extraction: req.analyzeMeta?.extraction,
     aiRequested: bodyAi,
     durationMs: Date.now() - startedAt,
     ...details
@@ -110,7 +146,7 @@ app.post('/api/analyze', (req, _res, next) => {
     return res.status(400).json({ error: message });
   }
 
-  const cv = await readCV(req.file);
+  const cv = await requestCV(req, res);
   if (res.destroyed) {
     await logAnalyzeRequest(req, {
       status: 'error', httpStatus: 499, mode, jobChars, aiRequested: ai === 'true',
@@ -197,6 +233,10 @@ app.post('/api/analyze', (req, _res, next) => {
 
   res.json({
     ...rules,
+    ...(req.body.roast === 'true' && { roastToken: reserveRoast(cv, req.file, req.analyzeMeta.extraction) }),
+    ...(req.analyzeMeta.extraction.method === 'ocr' && {
+      extractionNotice: 'Sebagian atau seluruh teks CV dibaca dengan OCR. Beberapa sistem ATS mungkin kesulitan membacanya. Ekspor ulang sebagai PDF dengan teks yang bisa disalin.'
+    }),
     mode,
     source,
     aiFallback: ai === 'true' && !review,
@@ -249,7 +289,7 @@ app.post('/api/roast', (req, _res, next) => {
     return res.status(400).json({ error: message });
   }
 
-  const cv = await readCV(req.file);
+  const cv = await requestCV(req, res, req.body.token);
   if (res.destroyed) {
     await logAnalyzeRequest(req, {
       status: 'error', httpStatus: 499, mode: logMode, jobChars,

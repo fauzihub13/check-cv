@@ -260,6 +260,7 @@ export default function Results({
                 <div className="summary-box">
                   <span className="summary-label">RINGKASAN EVALUASI</span>
                   <p id="summary">{report.summary}</p>
+                  {report.extractionNotice && <p className="notice">{report.extractionNotice}</p>}
                   {report.aiFallback && (
                     <p id="fallback" className="notice">AI sedang tidak tersedia. Hasil ini menggunakan penilaian berbasis aturan.</p>
                   )}

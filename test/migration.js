@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import mysql from 'mysql2/promise';
-import { databaseOptions } from '../src/database.js';
+import { databaseOptions, openStore } from '../src/database.js';
+import { listAnalysisLogs, recordAnalysisLog } from '../src/logs.js';
 import { encryptKey, passwordHash, passwordMatches, providerList, sessionAdmin } from '../src/store.js';
 import { createTestDatabase } from './mysql.js';
 
@@ -66,5 +67,31 @@ test('Migrasi SQLite ke MySQL mempertahankan data, menolak konflik, dan mendukun
   } finally {
     await db.end();
     await database.close();
+  }
+});
+
+test('Log lama dan baru menyimpan statistik tanpa ALTER saat startup', async t => {
+  const database = await createTestDatabase();
+  t.after(() => database.close());
+  const attempts = [{ task: 'review', status: 'ok' }];
+  const extraction = { method: 'ocr', words: 34, chars: 258 };
+  for (const separate of [true, false]) {
+    const db = await openStore(database.env);
+    try {
+      assert.equal(db.hasExtractionColumn, separate);
+      await recordAnalysisLog(db, { status: 'ok', httpStatus: 200, aiAttempts: attempts });
+      await recordAnalysisLog(db, { status: 'ok', httpStatus: 200, aiAttempts: attempts, extraction });
+      await recordAnalysisLog(db, { status: 'error', httpStatus: 422, extraction });
+      const { logs } = await listAnalysisLogs(db);
+      assert.deepEqual(logs[0].aiAttempts, []);
+      assert.deepEqual(logs[0].extraction, extraction);
+      assert.deepEqual(logs[1].aiAttempts, attempts);
+      assert.deepEqual(logs[1].extraction, extraction);
+      assert.deepEqual(logs[2].aiAttempts, attempts);
+      assert.equal(logs[2].extraction, null);
+      if (separate) await db.query('ALTER TABLE analysis_logs DROP COLUMN extraction');
+    } finally {
+      await db.end();
+    }
   }
 });

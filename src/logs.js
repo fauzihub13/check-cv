@@ -22,18 +22,22 @@ function clampInt(value, min, max) {
   return Math.max(min, Math.min(max, Math.trunc(value)));
 }
 
-function parseAttempts(raw) {
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === 'string') {
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
+function parseJson(value) {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
   }
-  return [];
+}
+
+function logDetails(row) {
+  const details = parseJson(row.ai_attempts);
+  const attempts = Array.isArray(details) ? details : details?.attempts;
+  return {
+    aiAttempts: Array.isArray(attempts) ? attempts : [],
+    extraction: parseJson(row.extraction) ?? details?.extraction ?? null,
+  };
 }
 
 export async function recordAnalysisLog(db, entry) {
@@ -49,6 +53,7 @@ export async function recordAnalysisLog(db, entry) {
     mode,
     fileExt: entry.fileExt ?? null,
     fileSize: clampInt(entry.fileSize, 0, 0xffffffff),
+    extraction: entry.extraction?.method ? entry.extraction : null,
     jobChars: clampInt(entry.jobChars, 0, 65535),
     aiRequested: Boolean(entry.aiRequested),
     source: entry.source ?? 'none',
@@ -69,12 +74,17 @@ export async function recordAnalysisLog(db, entry) {
   }
 
   try {
+    // Older tables share one JSON column for both sets of diagnostics.
+    const separate = db.hasExtractionColumn;
+    const details = !separate && record.extraction
+      ? { attempts: record.aiAttempts, extraction: record.extraction }
+      : record.aiAttempts;
     await db.execute(
       `INSERT INTO analysis_logs (
         created_at, status, http_status, mode, file_ext, file_size, job_chars,
         ai_requested, source, ai_status, ai_provider, ai_model,
-        score, rules_score, ai_score, improvements_count, duration_ms, error_message, ai_attempts
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        score, rules_score, ai_score, improvements_count, duration_ms, error_message, ai_attempts${separate ? ', extraction' : ''}
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${separate ? ', ?' : ''})`,
       [
         record.createdAt,
         record.status,
@@ -94,7 +104,8 @@ export async function recordAnalysisLog(db, entry) {
         record.improvementsCount,
         record.durationMs,
         record.errorMessage,
-        record.aiAttempts ? JSON.stringify(record.aiAttempts) : null,
+        details ? JSON.stringify(details) : null,
+        ...(separate ? [record.extraction ? JSON.stringify(record.extraction) : null] : []),
       ]
     );
     await db.query(
@@ -136,7 +147,7 @@ export async function listAnalysisLogs(db, { limit = 50, filter = 'all' } = {}) 
     `SELECT
       id, created_at, status, http_status, mode, file_ext, file_size, job_chars,
       ai_requested, source, ai_status, ai_provider, ai_model,
-      score, rules_score, ai_score, improvements_count, duration_ms, error_message, ai_attempts
+      score, rules_score, ai_score, improvements_count, duration_ms, error_message, ai_attempts${db.hasExtractionColumn ? ', extraction' : ''}
      FROM analysis_logs
      ${where}
      ORDER BY id DESC
@@ -173,7 +184,7 @@ export async function listAnalysisLogs(db, { limit = 50, filter = 'all' } = {}) 
       improvementsCount: row.improvements_count === null ? null : Number(row.improvements_count),
       durationMs: Number(row.duration_ms),
       errorMessage: row.error_message,
-      aiAttempts: parseAttempts(row.ai_attempts),
+      ...logDetails(row),
     })),
   };
 }
