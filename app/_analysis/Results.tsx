@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { PixelDownloadIcon, PixelFlameIcon } from '../_components/PixelIcons';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { PixelDocIcon, PixelDownloadIcon, PixelFileIcon, PixelFlameIcon, PixelMatchIcon, PixelShieldIcon } from '../_components/PixelIcons';
 import { Keywords, Score } from '../_components/Score';
 import { downloadReportPdf } from './pdfReport';
 import type { Check, KeywordMapStatus, KeywordMapping, Report, RoastHeat, RoastState } from './types';
@@ -174,7 +174,7 @@ export default function Results({
   const title = useRef<HTMLHeadingElement>(null);
   const section = useRef<HTMLElement>(null);
   const [exportState, setExportState] = useState<'idle' | 'done' | 'error'>('idle');
-  const hasAnnotatedCv = Boolean(report.annotatedCv?.length);
+  const [selectedTab, setSelectedTab] = useState<string | null>(null);
   const source = report.source === 'hybrid'
     ? (report.mode === 'match' && report.keywordMapping
       ? 'Kata kunci AI ' + report.rulesScore + ' · Review AI ' + report.aiScore
@@ -233,6 +233,59 @@ export default function Results({
     </div>
   );
 
+  const tabs: { id: string; label: string; icon: ReactNode; content: ReactNode }[] = [];
+  if (report.annotatedCv?.length) {
+    tabs.push({
+      id: 'cv', label: 'Teks CV', icon: <PixelFileIcon />,
+      content: (
+        <div className="highlighted-cv report-card">
+          <h3 id="cv-highlight-title">Naskah CV dengan sorotan</h3>
+          <p className="cv-hint">
+            Angka pada setiap sorotan sesuai dengan nomor saran di tab Perbaikan.
+          </p>
+          <div className="cv-text" aria-labelledby="cv-highlight-title">
+            {report.annotatedCv.map((segment, index) => segment.correction === undefined ? (
+              <span key={index}>{segment.text}</span>
+            ) : (
+              <mark key={index} className="cv-mark">{segment.text}<sup>{segment.correction + 1}</sup></mark>
+            ))}
+          </div>
+        </div>
+      ),
+    });
+  }
+  if (roast.status !== 'idle') {
+    tabs.push({
+      id: 'roast', label: 'Roasting', icon: <PixelFlameIcon />,
+      content: <RoastPanel roast={roast} onRetry={onRetryRoast} />,
+    });
+  }
+  tabs.push(
+    { id: 'improvements', label: 'Perbaikan', icon: <PixelDocIcon />, content: improvementsBlock },
+    {
+      id: 'details',
+      label: report.mode === 'review' ? 'Aturan ATS' : 'Kata kunci',
+      icon: report.mode === 'review' ? <PixelShieldIcon /> : <PixelMatchIcon />,
+      content: detailsBlock,
+    },
+  );
+  const activeTab = selectedTab ?? tabs[0].id;
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number;
+    switch (event.key) {
+      case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+      case 'ArrowRight': next = (index + 1) % tabs.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    const { id } = tabs[next];
+    setSelectedTab(id);
+    document.getElementById(`result-tab-${id}`)?.focus();
+  }
+
   return (
     <div className="result-band">
       <div className="shell">
@@ -288,37 +341,36 @@ export default function Results({
               </div>
             </div>
 
-            <RoastPanel roast={roast} onRetry={onRetryRoast} />
-
-            {hasAnnotatedCv ? (
-              <>
-                <div className="report-columns has-cv">
-                  <div className="highlighted-cv report-card">
-                    <h3 id="cv-highlight-title">Naskah CV dengan sorotan</h3>
-                    <p className="cv-hint">
-                      Bagian berwarna stabilo adalah potongan CV yang perlu diperbaiki. Angka di sorotan menunjuk
-                      nomor koreksi yang sama pada daftar saran perbaikan di samping.
-                    </p>
-                    <div className="cv-text" aria-labelledby="cv-highlight-title">
-                      {report.annotatedCv!.map((segment, index) => segment.correction === undefined ? (
-                        <span key={index}>{segment.text}</span>
-                      ) : (
-                        <mark key={index} className="cv-mark">{segment.text}<sup>{segment.correction + 1}</sup></mark>
-                      ))}
-                    </div>
-                  </div>
-                  {improvementsBlock}
-                </div>
-                <div className="report-secondary">
-                  {detailsBlock}
-                </div>
-              </>
-            ) : (
-              <div className="report-columns">
-                {detailsBlock}
-                {improvementsBlock}
+            <div className="result-tabs" role="tablist" aria-label="Detail hasil pemeriksaan">
+              {tabs.map(({ id, label, icon }, index) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`result-tab-${id}`}
+                  aria-controls={`result-panel-${id}`}
+                  aria-selected={activeTab === id}
+                  tabIndex={activeTab === id ? 0 : -1}
+                  onClick={() => setSelectedTab(id)}
+                  onKeyDown={event => handleTabKey(event, index)}
+                >
+                  {icon}
+                  {label}
+                </button>
+              ))}
+            </div>
+            {tabs.map(({ id, content }) => (
+              <div
+                key={id}
+                role="tabpanel"
+                id={`result-panel-${id}`}
+                aria-labelledby={`result-tab-${id}`}
+                tabIndex={0}
+                hidden={activeTab !== id}
+              >
+                {content}
               </div>
-            )}
+            ))}
           </div>
         </section>
       </div>

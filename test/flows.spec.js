@@ -71,8 +71,22 @@ test('CV PDF tanpa login, laporan kriteria, dan reset hasil', async ({ page }) =
   await page.getByRole('button', { name: 'Analisis CV' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeFocused();
   await expect(page.locator('#score')).toHaveText('90');
+  const results = page.locator('#result');
+  await expect(results.getByRole('tab')).toHaveText(['Perbaikan', 'Aturan ATS']);
+  const advice = results.getByRole('tab', { name: 'Perbaikan' });
+  const rules = results.getByRole('tab', { name: 'Aturan ATS' });
+  await expect(advice).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#recommendations').getByText('format Bulan Tahun', { exact: false })).toBeVisible();
+  await expect(page.locator('#details')).toBeHidden();
+  await advice.press('ArrowLeft');
+  await expect(rules).toBeFocused();
+  await expect(results.getByRole('tabpanel')).toHaveAccessibleName('Aturan ATS');
+  await expect(page.locator('#recommendations')).toBeHidden();
+  await expect(page.locator('#details .criteria')).toBeVisible();
   await expect(page.locator('#details').getByText('Panjang isi')).toHaveCount(0);
+  await rules.press('ArrowRight');
+  await expect(advice).toBeFocused();
+  await expect(page.locator('#recommendations')).toBeVisible();
   await page.getByRole('button', { name: 'Hapus file' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kualitas CV' })).toBeHidden();
 });
@@ -95,6 +109,7 @@ test('DOCX dicocokkan dengan lowongan melalui drag and drop pada ponsel', async 
   await page.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(page.getByRole('heading', { name: 'Skor kecocokan' })).toBeVisible();
   await expect(page.locator('#score')).toHaveText('71');
+  await page.getByRole('tab', { name: 'Kata kunci' }).click();
   await expect(page.locator('#details').getByText('power bi', { exact: true })).toBeVisible();
   await expect(page.locator('#details').getByText('sql', { exact: true })).toBeVisible();
   for (const viewport of [{ width: 375, height: 700 }, { width: 700, height: 375 }]) {
@@ -175,8 +190,12 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await publicPage.getByRole('button', { name: 'Analisis CV' }).click();
   await expect(publicPage.getByText('Analisis dari Anthropic.')).toBeVisible();
   await expect(publicPage.locator('#score')).toHaveText('89');
+  await expect(publicPage.getByRole('tabpanel', { name: 'Teks CV' })).toBeVisible();
+  const highlight = publicPage.locator('#result .cv-text mark');
+  await expect(highlight).toContainText('Membuat dashboard visualisasi data dengan SQL, Python, Excel dan Tableau.');
+  await publicPage.getByRole('tab', { name: 'Perbaikan' }).click();
+  await expect(highlight).toBeHidden();
   await expect(publicPage.getByText('Rincikan proyek')).toBeVisible();
-  await expect(publicPage.locator('#result .cv-text mark')).toContainText('Membuat dashboard visualisasi data dengan SQL, Python, Excel dan Tableau.');
   await expect(publicPage.getByText(/Diganti menjadi:/)).toBeVisible();
   await expect(publicPage.getByText(/Kalimat lama hanya menyebut alat/)).toBeVisible();
 
@@ -194,14 +213,26 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await publicPage.getByRole('button', { name: 'Cocokkan CV' }).click();
   await expect(publicPage.getByText('Analisis dari OpenAI.')).toBeVisible();
   await expect(publicPage.locator('#score')).toHaveText('81');
+  await publicPage.setViewportSize({ width: 375, height: 700 });
+  const tabs = publicPage.locator('#result').getByRole('tab');
+  await expect(tabs).toHaveText(['Teks CV', 'Roasting', 'Perbaikan', 'Kata kunci']);
+  await expect(publicPage.getByRole('tabpanel', { name: 'Teks CV' })).toBeVisible();
+  const roastTab = publicPage.getByRole('tab', { name: 'Roasting' });
+  await roastTab.click();
   await expect(publicPage.locator('#roast-panel')).toBeVisible();
   await expect(publicPage.locator('#roast-panel')).toContainText('AI ROAST');
   await expect(publicPage.locator('#roast-panel')).toContainText('Power BI-nya ngilang ke mana bro?');
+  await roastTab.press('End');
+  await expect(tabs.last()).toBeFocused();
+  await expect(publicPage.locator('#roast-panel')).toBeHidden();
+  expect(await publicPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(publicPage.locator('#details').getByText('Dipetakan AI')).toBeVisible();
   await expect(publicPage.locator('#details').getByText('Kata kunci target lowongan')).toBeVisible();
   await expect(publicPage.locator('#details').getByText('Kata kunci di CV kamu')).toBeVisible();
   await expect(publicPage.locator('#details').getByText('Otomasi data', { exact: true })).toBeVisible();
   await expect(publicPage.locator('#details').getByText('Sebagian', { exact: true })).toBeVisible();
+  await tabs.last().press('Home');
+  await expect(publicPage.getByRole('tabpanel', { name: 'Teks CV' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit Provider utama' }).click();
   await page.getByLabel('ID model').fill('invalid');
