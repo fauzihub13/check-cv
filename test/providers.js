@@ -98,6 +98,19 @@ test('parseKeywordMapping dan parseRoast menyelamatkan JSON terpotong serta meno
   assert.equal(parseReview('Maaf saya tidak bisa memproses permintaan ini.').review, null);
 });
 
+test('parseRoast mempertahankan semua poin valid dalam urutan respons AI', () => {
+  const points = Array.from({ length: 15 }, (_, i) => ({
+    topic: `Poin ${i + 1}`, roast: `Kritik ${i + 1}`
+  }));
+  const { roast, error } = parseRoast(JSON.stringify({
+    headline: 'Evaluasi CV',
+    summary: 'Beberapa bagian perlu diperbaiki.',
+    points: points.map((point, i) => i % 2 ? point.roast : point)
+  }));
+  assert.equal(error, null);
+  assert.deepEqual(roast.points, points);
+});
+
 test('parseReview menerima quote/replacement opsional (kasus hapus atau bagian hilang) dan alias key', () => {
   const flexible = JSON.stringify({
     score: 86,

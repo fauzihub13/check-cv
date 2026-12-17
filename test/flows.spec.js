@@ -346,11 +346,18 @@ test('roasting CV berjalan lewat API terpisah pada mode review dan match', async
 
 test('unduh laporan PDF berjalan penuh di browser tanpa hit server dan menghasilkan PDF valid', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('File CV').setInputFiles(pdfFile);
+  const cv = pdf([
+    'Rina Putri', 'Status pernikahan: Contoh',
+    'Membuat dashboard visualisasi data dengan SQL, Python, Excel dan Tableau.',
+    'Menyusun laporan mingguan untuk tim pemasaran dan penjualan.'
+  ]);
+  await page.getByLabel('File CV').setInputFiles({ ...pdfFile, buffer: cv });
   await page.getByLabel('Roasting CV', { exact: false }).check();
   await page.getByRole('button', { name: 'Analisis CV' }).click();
-  await expect(page.locator('#score')).toHaveText('90');
-  await expect(page.locator('#roast-points li')).toHaveCount(1);
+  await expect(page.locator('#score')).toHaveText('1');
+  const roastPoints = page.locator('#roast-points li p');
+  await expect(roastPoints).toHaveCount(7);
+  await expect(page.locator('#roast-points li').last()).toContainText('Format teks ATS');
 
   const networkAfterClick = [];
   page.on('request', req => {
@@ -377,8 +384,12 @@ test('unduh laporan PDF berjalan penuh di browser tanpa hit server dan menghasil
     extracted += content.items.map(item => ('str' in item ? item.str : '')).join(' ') + '\n';
   }
   await task.destroy();
+  extracted = extracted.replace(/\s+/g, ' ');
   expect(extracted).toContain('Periksa CV');
-  expect(extracted).toContain('90');
+  expect(extracted).toContain('SKOR 1/100');
+  for (const point of await roastPoints.allTextContents()) {
+    expect(extracted).toContain(point);
+  }
   expect(extracted).toContain('Format tanggal');
   expect(extracted).toContain('REAL TALK');
   expect(extracted).not.toContain('NASKAH CV');

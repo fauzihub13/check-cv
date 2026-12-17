@@ -116,7 +116,7 @@ export function buildRuleRoast(rules, mode) {
     headline,
     heatLevel,
     summary,
-    points: points.slice(0, 6),
+    points,
     closing: unmet.length
       ? 'Beresin dulu poin merah di atas sebelum sebar CV ke mana-mana, perbaikan 10 menit bisa nyelametin peluang wawancara lo.'
       : 'Pondasi ATS udah beres, sekarang pastiin tiap kalimat di CV lo punya bukti dampak yang kuat pas ditanya wawancara.',
