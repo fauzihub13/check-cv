@@ -865,3 +865,105 @@
   .hero-specs > div:nth-last-child(-n + 2) { border-right: 0; border-bottom: 1px solid var(--line); }
   .hero-specs > div:last-child { border-bottom: 0; }
 }
+
+/* HR simulation */
+.hr-panel { scroll-margin-top: 80px; }
+.hr-heading, .hr-actions, .hr-loading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hr-heading { justify-content: space-between; }
+.hr-heading h3 { margin: 0; }
+.hr-intro, .hr-actions, .hr-loading, .hr-back, .hr-requirement { margin-top: 14px; }
+.hr-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  gap: 10px;
+  padding: 0;
+  margin: 18px 0;
+}
+.hr-roles li, .hr-card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.hr-roles li { padding: 15px; }
+.hr-roles strong, .hr-card summary { font-size: .94rem; }
+.hr-roles .rec-index { margin-right: 9px; }
+.hr-roles p, .hr-requirement { color: var(--muted); font-size: .88rem; }
+.hr-roles p { margin-top: 7px; }
+.hr-permission .check-label { background: var(--surface); }
+.hr-card { margin-top: 12px; }
+.hr-waiting {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 12px;
+  padding: 15px 18px;
+  border: 1px dashed var(--border-strong);
+  color: var(--muted);
+  font-size: .94rem;
+}
+.hr-waiting span:last-child { margin-left: auto; font: .75rem/1.5 var(--mono); }
+.hr-card summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 18px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.hr-card summary::-webkit-details-marker { display: none; }
+.hr-card summary::after {
+  content: '+';
+  margin-left: auto;
+  font: 600 1rem/1 var(--mono);
+  color: var(--primary-ink);
+}
+.hr-card[open] > summary::after, .hr-note[open] > summary::after { content: '−'; }
+.hr-card > summary:hover, .hr-card[open] > summary { background: var(--primary-soft); }
+.hr-body { display: grid; gap: 15px; padding: 18px; font-size: .94rem; }
+.hr-body dl { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; }
+.hr-body dl:empty { display: none; }
+.hr-body dl div { flex: 1 1 240px; min-width: 0; }
+.hr-body dd { margin: 4px 0 0; color: var(--muted); }
+.hr-body dt, .hr-question h4 { font-size: .87rem; font-weight: 600; }
+.hr-quote, .hr-question {
+  padding: 12px 14px;
+  background: var(--neutral);
+  border: 1px solid var(--border);
+  text-align: left;
+  min-width: 0;
+}
+.hr-quote { border-left: 3px solid var(--primary-signal); }
+.hr-quote:hover { border-color: var(--primary-signal); }
+.hr-quote span {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 .76rem/1.5 var(--mono);
+  color: var(--primary-ink);
+}
+.hr-body .hr-requirement { margin-top: -6px; }
+.hr-question { background: var(--primary-soft); border-color: var(--primary-line); }
+.hr-question h4 { color: var(--primary-ink); margin-bottom: 4px; }
+.hr-note { border-top: 1px solid var(--line); }
+.hr-note summary { padding: 13px 0 0; color: var(--primary-ink); }
+.hr-note label { display: block; margin-top: 12px; }
+.hr-note textarea { margin-top: 6px; }
+.hr-source { max-height: min(48vh, 460px); }
+@media (max-width: 800px) {
+  .hr-roles { grid-template-columns: 1fr; gap: 6px; }
+  .hr-roles li, .hr-body, .hr-card > summary { padding: 12px; }
+  .hr-roles p { margin-top: 4px; }
+  .result-tabs:has(button:nth-child(5)) button { flex-direction: column; padding-inline: 2px; }
+}
+@media (max-width: 480px) {
+  .result-tabs:has(button:nth-child(5)) { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .result-tabs:has(button:nth-child(5)) button { grid-column: span 2; flex-direction: row; }
+  .result-tabs:has(button:nth-child(5)) button:nth-child(n+4) { grid-column: span 3; }
+  .hr-actions button, .hr-back { width: 100%; font-size: .82rem; }
+  .hr-body { font-size: .89rem; }
+}

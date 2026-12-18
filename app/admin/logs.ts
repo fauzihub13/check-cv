@@ -36,7 +36,7 @@ export type AnalysisLog = {
   jobChars: number | null;
   aiRequested: boolean;
   source: 'rules' | 'hybrid' | 'ai' | 'none';
-  aiStatus: 'skipped' | 'success' | 'fallback' | 'unavailable' | 'aborted';
+  aiStatus: 'skipped' | 'success' | 'partial' | 'fallback' | 'unavailable' | 'aborted';
   aiProvider: string | null;
   aiModel: string | null;
   score: number | null;

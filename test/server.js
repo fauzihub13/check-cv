@@ -7,7 +7,7 @@ const database = await createTestDatabase();
 const env = {
   ...process.env, ...database.env, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: '43619',
   ADMIN_EMAIL: 'admin@example.test', ADMIN_PASSWORD: 'KataSandi-Uji-2026',
-  PROVIDER_ENCRYPTION_KEY: '67'.repeat(32), TRUST_PROXY_HOPS: ''
+  PROVIDER_ENCRYPTION_KEY: '67'.repeat(32), TRUST_PROXY_HOPS: '1'
 };
 const mock = createServer(async (req, res) => {
   try {
@@ -45,6 +45,37 @@ const mock = createServer(async (req, res) => {
       : (payload.messages.find(message => message.role === 'system')?.content ?? '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.currentDate ?? '') || !systemPrompt.includes(input.currentDate)) {
       res.writeHead(400).end('{}');
+      return;
+    }
+    if (input.task === 'hr_reaction') {
+      const source = input.cv.find(item => item.text.includes('dashboard'));
+      if (!source || !input.roles.length || /Rina|@|example.com/.test(userContent) || input.mode === 'review' && input.job.length) {
+        res.writeHead(400).end('{}');
+        return;
+      }
+      const questions = {
+        hr_recruiter: 'Apa peran Anda dalam membuat dashboard?',
+        hiring_manager: 'Siapa yang memakai dashboard ini?',
+        domain_interviewer: 'Bagaimana Anda memvalidasi data dari SQL?',
+      };
+      if (payload.model === 'partial' && input.roles[0] === 'domain_interviewer') {
+        await new Promise(resolve => setTimeout(resolve, 750));
+      }
+      const reactions = input.roles.map(role => ({
+        role, impression: 'Penggunaan SQL untuk dashboard disebutkan.',
+        strength: payload.model === 'facts' && role !== 'hr_recruiter' && !input.corrections[role]?.includes('strength')
+          ? 'Penjualan naik 77%.' : 'Alat visualisasi data sudah terlihat.',
+        concern: null,
+        question: questions[role], action: 'Perjelas langkah Anda saat menyiapkan dashboard.',
+        cv_refs: [role === 'domain_interviewer' && (payload.model === 'partial' ||
+          (payload.model === 'repair' && !input.corrections[role])) ? 'cv_fake' : source.id],
+        job_refs: input.job.length ? [input.job[0].id] : [],
+      }));
+      const content = JSON.stringify({ reactions });
+      res.end(JSON.stringify(anthropic ? { content: [{ type: 'text', text: content }], stop_reason: 'end_turn' } : {
+        choices: [{ message: { content, refusal: payload.model === 'refuse' ? 'no' : null },
+          finish_reason: payload.model === 'length' ? 'length' : 'stop' }]
+      }));
       return;
     }
     if (input.task === 'roast') {

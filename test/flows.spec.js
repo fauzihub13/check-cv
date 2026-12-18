@@ -215,7 +215,7 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await expect(publicPage.locator('#score')).toHaveText('81');
   await publicPage.setViewportSize({ width: 375, height: 700 });
   const tabs = publicPage.locator('#result').getByRole('tab');
-  await expect(tabs).toHaveText(['Teks CV', 'Roasting', 'Perbaikan', 'Kata kunci']);
+  await expect(tabs).toHaveText(['Teks CV', 'Roasting', 'Reaksi HR', 'Perbaikan', 'Kata kunci']);
   await expect(publicPage.getByRole('tabpanel', { name: 'Teks CV' })).toBeVisible();
   const roastTab = publicPage.getByRole('tab', { name: 'Roasting' });
   await roastTab.click();
@@ -233,6 +233,21 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   await expect(publicPage.locator('#details').getByText('Sebagian', { exact: true })).toBeVisible();
   await tabs.last().press('Home');
   await expect(publicPage.getByRole('tabpanel', { name: 'Teks CV' })).toBeVisible();
+  await publicPage.getByRole('tab', { name: 'Reaksi HR' }).click();
+  const runHr = publicPage.getByRole('button', { name: 'Lihat reaksi HR' });
+  await expect(runHr).toBeDisabled();
+  await publicPage.getByLabel('Izinkan AI untuk permintaan ini').check();
+  await runHr.click();
+  await expect(publicPage.locator('.hr-card')).toHaveCount(3);
+  await expect(publicPage.locator('.hr-card').first()).toContainText('Power BI');
+  const quote = publicPage.locator('.hr-card[open] .hr-quote').first();
+  await quote.click();
+  await expect(publicPage.locator('.hr-source mark')).toHaveText(lines[3]);
+  await expect(publicPage.getByRole('tabpanel', { name: 'Teks CV' })).toContainText(job.slice(job.indexOf('membuat')));
+  await publicPage.getByRole('button', { name: 'Kembali ke Reaksi HR' }).click();
+  await expect(quote).toBeFocused();
+  await expect(publicPage.locator('#score')).toHaveText('81');
+  expect(await publicPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await page.getByRole('button', { name: 'Edit Provider utama' }).click();
   await page.getByLabel('ID model').fill('invalid');
@@ -251,6 +266,10 @@ test('login admin, CRUD model, dua protokol, fallback, dan logout', async ({ pag
   expect(logData.logs.some(entry => entry.extraction?.words === 34 && entry.extraction.chars > 200)).toBe(true);
   expect(logData.logs.some(entry => entry.extraction?.reused)).toBe(true);
   const rawLogs = JSON.stringify(logData);
+  expect(logData.logs.find(item => item.mode === 'hr_reaction')).toMatchObject({
+    aiStatus: 'success', improvementsCount: 3, aiAttempts: [], fileExt: null, aiProvider: null,
+  });
+  expect(rawLogs).not.toContain('Penggunaan SQL untuk dashboard');
   expect(rawLogs).not.toContain('rina.pdf');
   expect(rawLogs).not.toContain('Statistika');
   expect(rawLogs).not.toContain('test-openai-key');
@@ -468,5 +487,99 @@ test('OCR lokal menampilkan peringatan ATS di layar dan PDF serta memakai token 
     expect(content.items.map(item => item.str).join(' ')).toContain('OCR');
   } finally {
     await task.destroy();
+  }
+});
+
+test('Reaksi HR mandiri menjaga izin, sesi, hasil parsial dan laporan dasar', async ({ request, page }) => {
+  // This browser simulates a separate visitor behind the local test proxy.
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': '192.0.2.20' });
+  await request.post('/api/admin/login', { data: { email, password } });
+  const path = '/api/admin/providers';
+  const config = {
+    name: 'Uji HR', protocol: 'openai', baseUrl: 'http://127.0.0.1:43620/v1',
+    model: 'partial', apiKey: 'test-openai-key', enabled: true, priority: 1
+  };
+  const saved = await request.post(path, { data: config });
+  expect(saved.status()).toBe(201);
+  const url = path + '/' + (await saved.json()).id;
+  const change = async model => expect((await request.put(url, { data: { ...config, model } })).ok()).toBe(true);
+  const endpoint = '/api/hr-reaction';
+  const run = async () => {
+    await page.getByLabel('Izinkan AI untuk permintaan ini').check();
+    await page.locator('.hr-panel .primary').click();
+  };
+  const tab = page.getByRole('tab', { name: 'Reaksi HR' });
+  const headers = page.locator('.hr-card');
+  const consent = { consent: 'true', mode: 'review' };
+  try {
+    expect((await request.post(endpoint, { multipart: { cv: pdfFile, mode: 'review' } })).status()).toBe(403);
+    expect((await request.post(endpoint, { multipart: { ...consent, token: 'expired' } })).status()).toBe(410);
+    expect((await request.post(endpoint, { multipart: { ...consent, cv: pdfFile, mode: 'match', job: 'Data Analyst' } })).status()).toBe(422);
+    const contacts = pdf(['Nama: Rina Putri', 'Alamat: Jalan Mawar Kota Jakarta Selatan Indonesia',
+      'Email: rina@example.com', 'Tanggal lahir: satu januari', 'Nomor HP: 081234567890']);
+    expect((await request.post(endpoint, { multipart: { ...consent, cv: { ...pdfFile, buffer: contacts } } })).status()).toBe(422);
+
+    await page.goto('/');
+    await page.getByLabel('File CV').setInputFiles(pdfFile);
+    const analyzed = page.waitForResponse('**/api/analyze');
+    await page.getByRole('button', { name: 'Analisis CV' }).click();
+    const { hrSession } = await (await analyzed).json();
+    await tab.click();
+    await expect(page.getByRole('tab', { name: 'Teks CV' })).toHaveCount(0);
+    await request.delete('/api/hr-session', { data: { token: hrSession.token } });
+    await run();
+    await expect(headers).toHaveCount(2);
+    await expect(page.locator('.hr-loading')).toContainText('2 dari 3');
+    await expect(page.locator('.hr-waiting')).toContainText('Penilai bidang');
+    const quote = page.locator('.hr-card[open] .hr-quote').first();
+    await expect(quote).toBeVisible();
+    await expect(page.locator('.hr-panel .notice')).toContainText('Penilai bidang');
+    await quote.click();
+    await expect(page.locator('.hr-source mark')).toHaveText(lines[3]);
+    await page.getByRole('button', { name: 'Kembali ke Reaksi HR' }).click();
+    await change('repair');
+    await run();
+    await expect(headers).toHaveCount(3);
+    await expect(page.locator('#score')).toHaveText('90');
+    await change('facts');
+    const recovered = await request.post(endpoint, {
+      headers: { Accept: 'application/x-ndjson' }, multipart: { ...consent, cv: pdfFile },
+    });
+    expect(recovered.ok()).toBe(true);
+    const snapshots = (await recovered.text()).trim().split('\n').map(line => JSON.parse(line));
+    expect(snapshots[0]).toMatchObject({ done: false, status: 'partial', reactions: [{ role: 'hr_recruiter' }] });
+    expect(snapshots.at(-1)).toMatchObject({ done: true, status: 'complete', issues: {}, factIssues: {} });
+    expect(snapshots.at(-1).reactions.map(card => card.role)).toEqual(['hr_recruiter', 'hiring_manager', 'domain_interviewer']);
+    expect(JSON.stringify(snapshots)).not.toContain('77%');
+    await page.getByRole('radio', { name: 'Cocokkan lowongan' }).check();
+    await page.getByLabel('Deskripsi lowongan').fill('Senior Data Analyst untuk PT Contoh Jakarta');
+    await page.getByRole('button', { name: 'Cocokkan CV' }).click();
+    await tab.click();
+    await page.getByRole('button', { name: 'Pakai mode umum' }).click();
+    await change('length');
+    await run();
+    await expect(page.locator('.hr-panel .notice')).toContainText('belum tersedia');
+    await expect(page.locator('#download-pdf')).toBeEnabled();
+    await expect(page.locator('#score')).toBeVisible();
+
+    let release;
+    const wait = new Promise(resolve => { release = resolve; });
+    await page.route('**/api/hr-reaction', async route => {
+      await wait;
+      await route.fulfill({ json: { status: 'complete', reactions: [] } }).catch(() => {});
+    });
+    const pending = page.waitForRequest('**/api/hr-reaction');
+    await run();
+    await pending;
+    await page.getByLabel('Deskripsi lowongan').fill(job);
+    release();
+    await expect(page.locator('#result')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cocokkan CV' }).click();
+    await tab.click();
+    await expect(headers).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Lihat reaksi HR' })).toBeDisabled();
+  } finally {
+    await request.delete(url);
+    await request.post('/api/admin/logout');
   }
 });

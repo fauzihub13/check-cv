@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { PixelDocIcon, PixelDownloadIcon, PixelFileIcon, PixelFlameIcon, PixelMatchIcon, PixelShieldIcon } from '../_components/PixelIcons';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { PixelChatIcon, PixelDocIcon, PixelDownloadIcon, PixelFileIcon, PixelFlameIcon, PixelMatchIcon, PixelShieldIcon } from '../_components/PixelIcons';
+import HrReaction, { Requirements, type HrHighlight } from './HrReaction';
 import { Keywords, Score } from '../_components/Score';
 import { downloadReportPdf } from './pdfReport';
 import type { Check, KeywordMapStatus, KeywordMapping, Report, RoastHeat, RoastState } from './types';
@@ -163,18 +164,36 @@ function RoastPanel({ roast, onRetry }: { roast: RoastState; onRetry: () => void
 export default function Results({
   report,
   roast,
-  fileName,
+  input,
   onRetryRoast,
 }: {
   report: Report;
   roast: RoastState;
-  fileName?: string | null;
+  input: { file: File; job: string } | null;
   onRetryRoast: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   const section = useRef<HTMLElement>(null);
   const [exportState, setExportState] = useState<'idle' | 'done' | 'error'>('idle');
   const [selectedTab, setSelectedTab] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<HrHighlight | null>(null);
+  const mark = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (highlight && selectedTab === 'cv') {
+      mark.current?.focus({ preventScroll: true });
+      mark.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, [highlight, selectedTab]);
+
+  function returnToCard() {
+    if (!highlight) return;
+    setSelectedTab('hr');
+    setHighlight(null);
+    requestAnimationFrame(() => {
+      highlight.trigger.focus({ preventScroll: true });
+      window.scrollTo({ top: highlight.scroll, behavior: 'instant' });
+    });
+  }
   const source = report.source === 'hybrid'
     ? (report.mode === 'match' && report.keywordMapping
       ? 'Kata kunci AI ' + report.rulesScore + ' · Review AI ' + report.aiScore
@@ -190,7 +209,7 @@ export default function Results({
   function handleDownloadPdf() {
     try {
       const dark = document.documentElement.dataset.theme === 'dark';
-      downloadReportPdf({ report, roast, fileName, dark });
+      downloadReportPdf({ report, roast, fileName: input?.file.name, dark });
       setExportState('done');
     } catch {
       setExportState('error');
@@ -234,7 +253,20 @@ export default function Results({
   );
 
   const tabs: { id: string; label: string; icon: ReactNode; content: ReactNode }[] = [];
-  if (report.annotatedCv?.length) {
+  if (highlight) {
+    const { cvText, source, requirements } = highlight;
+    tabs.push({
+      id: 'cv', label: 'Teks CV', icon: <PixelFileIcon />,
+      content: (
+        <div className="report-card">
+          <h3>Kutipan Reaksi HR</h3>
+          <Requirements items={requirements} />
+          <div className="cv-text hr-source">{cvText.slice(0, source.start)}<mark ref={mark} tabIndex={-1}>{source.text}</mark>{cvText.slice(source.start + source.text.length)}</div>
+          <button type="button" className="secondary hr-back" onClick={returnToCard}>← Kembali ke Reaksi HR</button>
+        </div>
+      ),
+    });
+  } else if (report.annotatedCv?.length) {
     tabs.push({
       id: 'cv', label: 'Teks CV', icon: <PixelFileIcon />,
       content: (
@@ -260,6 +292,18 @@ export default function Results({
       content: <RoastPanel roast={roast} onRetry={onRetryRoast} />,
     });
   }
+  const defaultTab = tabs[0]?.id ?? 'improvements';
+  if (report.hrSession && input) {
+    tabs.push({
+      id: 'hr', label: 'Reaksi HR', icon: <PixelChatIcon />,
+      content: <HrReaction session={report.hrSession} mode={report.mode} input={input}
+        onSource={view => { setHighlight(view); setSelectedTab('cv'); }}
+        onClose={() => {
+          setSelectedTab('improvements');
+          document.getElementById('result-tab-improvements')?.focus();
+        }} />,
+    });
+  }
   tabs.push(
     { id: 'improvements', label: 'Perbaikan', icon: <PixelDocIcon />, content: improvementsBlock },
     {
@@ -269,7 +313,12 @@ export default function Results({
       content: detailsBlock,
     },
   );
-  const activeTab = selectedTab ?? tabs[0].id;
+  const activeTab = selectedTab ?? defaultTab;
+
+  function selectTab(id: string) {
+    if (id !== 'cv') setHighlight(null);
+    setSelectedTab(id);
+  }
 
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next: number;
@@ -282,7 +331,7 @@ export default function Results({
     }
     event.preventDefault();
     const { id } = tabs[next];
-    setSelectedTab(id);
+    selectTab(id);
     document.getElementById(`result-tab-${id}`)?.focus();
   }
 
@@ -351,7 +400,7 @@ export default function Results({
                   aria-controls={`result-panel-${id}`}
                   aria-selected={activeTab === id}
                   tabIndex={activeTab === id ? 0 : -1}
-                  onClick={() => setSelectedTab(id)}
+                  onClick={() => selectTab(id)}
                   onKeyDown={event => handleTabKey(event, index)}
                 >
                   {icon}

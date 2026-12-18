@@ -29,8 +29,12 @@ export const faqQuestions: FaqItem[] = [
     answer: "Analisis dasar berjalan tanpa AI. Jika opsi “Gunakan AI” tersedia dan kamu memilihnya, AI menilai isi CV dan di mode cocokkan lowongan juga memetakan kata kunci lowongan dan CV secara paralel. Bobotnya 60% untuk review AI dan 40% untuk skor dasar atau pemetaan kata kunci. Jika semua penyedia gagal, laporan menampilkan skor aturan dasar beserta pemberitahuan.",
   },
   {
+    question: "Bagaimana cara melihat reaksi HR?",
+    answer: "Jika AI tersedia, buka tab Reaksi HR di hasil pemeriksaan, beri izin untuk permintaan tersebut, lalu pilih Lihat reaksi HR. Tiga pembaca simulasi meninjau kejelasan CV atau kaitannya dengan lowongan. Pilih kutipan untuk memeriksa sumbernya. Simulasi ini tidak mengubah skor, tidak memprediksi kelulusan, dan tidak masuk ke PDF laporan utama.",
+  },
+  {
     question: "Siapa yang menerima data CV saya?",
-    answer: "Server Periksa CV memproses dokumen di memori tanpa menyimpan file atau laporan. Jika Anda mengaktifkan AI, aplikasi mengirim teks CV, hasil pemeriksaan dasar, dan deskripsi lowongan jika ada ke penyedia AI. Permintaan dapat diteruskan ke penyedia cadangan saat terjadi gangguan.",
+    answer: "File CV diproses di memori. Jika Reaksi HR tersedia, teks CV dan lowongan disimpan sementara di memori server hingga sesi ditutup atau 15 menit tanpa aktivitas. Analisis AI utama dapat mengirim teks CV, hasil pemeriksaan dasar dan lowongan ke penyedia AI. Reaksi HR meminta izin terpisah sebelum mengirim potongan CV dan persyaratan yang relevan. Permintaan bisa diteruskan ke penyedia cadangan.",
   },
   {
     question: "Bisakah saya memeriksa ulang CV setelah revisi?",

@@ -29,6 +29,7 @@ export type KeywordMapping = {
 
 export type Report = {
   roastToken?: string;
+  hrSession?: HrSession;
   extractionNotice?: string;
   score: number;
   summary: string;
@@ -48,6 +49,40 @@ export type RoastHeat = 'Pedas' | 'Menohok' | 'Bakar';
 export type RoastPoint = {
   topic: string;
   roast: string;
+};
+
+export type HrSession = {
+  token: string;
+  eligible: boolean;
+  canMatch: boolean;
+  technical: boolean;
+  position: string;
+  company: string;
+};
+
+export type HrRole = 'hr_recruiter' | 'hiring_manager' | 'domain_interviewer';
+export type HrSource = { id: string; text: string; start: number; heading: string };
+export type HrJobSource = { id: string; text: string; kind: 'required' | 'optional' | 'unspecified' };
+export type HrResult = {
+  token: string;
+  requestId: string;
+  status: 'complete' | 'partial' | 'unavailable';
+  mode: Mode;
+  missing_roles: HrRole[];
+  reason: string | null;
+  cvText: string;
+  cvSources: HrSource[];
+  jobSources: HrJobSource[];
+  reactions: {
+    role: HrRole;
+    impression: string;
+    strength: string | null;
+    concern: string | null;
+    question: string;
+    action: string;
+    cv_refs: string[];
+    job_refs: string[];
+  }[];
 };
 
 export type RoastReport = {

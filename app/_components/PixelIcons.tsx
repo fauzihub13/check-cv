@@ -84,6 +84,14 @@ export function PixelMoonIcon() {
   );
 }
 
+export function PixelChatIcon() {
+  return (
+    <svg className="icon pixel-icon" aria-hidden="true" viewBox="0 0 16 16" shapeRendering="crispEdges">
+      <path fill="currentColor" fillRule="evenodd" d="M1 2h14v10H7l-4 3v-3H1zm2 2v6h10V4zm1 2h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z" />
+    </svg>
+  );
+}
+
 export function PixelFlameIcon() {
   return (
     <svg className="icon pixel-icon" aria-hidden="true" viewBox="0 0 16 16" shapeRendering="crispEdges">

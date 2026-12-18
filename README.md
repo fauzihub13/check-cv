@@ -88,6 +88,19 @@ Model aktif dicoba dari angka prioritas terkecil dalam batas waktu total 120 det
 
 Untuk penggunaan di server, gunakan HTTPS melalui reverse proxy dengan `NODE_ENV=production`. Cadangkan database MySQL dan simpan kunci enkripsi secara terpisah. Jika memakai `TRUST_PROXY_HOPS`, sesuaikan jumlah hop dengan topologi proxy.
 
+### Reaksi HR
+
+Aktifkan minimal satu model di admin dan gunakan konfigurasi AI di atas. Tidak perlu tabel, kunci, atau layanan tambahan. Setelah mengganti kode backend, mulai ulang proses Node.js. Untuk produksi, bangun ulang frontend dengan `npm run build` sebelum `npm start`.
+
+Tab **Reaksi HR** tersedia pada hasil Periksa CV dan Job Match saat AI tersedia, termasuk ketika skor utama menggunakan aturan. Pengguna memberi izin terpisah untuk setiap aksi. Tanpa deskripsi tugas atau kualifikasi yang terbaca, pengguna dapat memilih **Pakai mode umum**. Reaksi merupakan simulasi yang tidak memengaruhi skor dan PDF utama.
+
+- Form mengirim `hr=true` ke `POST /api/analyze` untuk meminta token sesi. Teks dan hasil reaksi berada dalam RAM proses, maksimal 50 sesi dan 15 menit tanpa aktivitas. Reset atau menutup halaman memicu `DELETE /api/hr-session`. Sesi dapat berakhir lebih awal saat kapasitas penuh atau proses dimulai ulang. Browser dapat mengirim ulang file yang masih dipilih setelah HTTP 410.
+- `POST /api/hr-reaction` menerima multipart `consent=true`, `mode=review|match`, dan token sesi atau file `cv` dengan `job` untuk mode lowongan. Token terikat ke satu versi input. Jangan mencatat token, isi permintaan, atau respons di proxy. Jika menjalankan beberapa proses, gunakan afinitas sesi agar percobaan ulang bisa memakai hasil parsial.
+- Satu aksi memulai hingga tiga panggilan AI paralel, satu per perspektif yang belum tersedia. Setiap peran mendapat maksimal 40 potongan CV tersaring dengan total 6.000 karakter dan fokus penilaian tersendiri. Biaya token dan jumlah permintaan per menit dapat meningkat karena sebagian konteks dikirim beberapa kali. Dalam batas waktu 120 detik, satu panggilan tambahan dapat memperbaiki semua peran yang gagal sekaligus, kecuali yang ditolak eksplisit oleh penyedia. Batas ini juga mencakup penggantian format atau penyedia.
+- Validator membandingkan angka dan satuan serta mengenali penulisan durasi yang setara seperti `1.5 months` dan `1,5 bulan`. Untuk istilah atau durasi, validator dapat melengkapi kutipan dari satu potongan pendukung yang jelas dalam pengalaman atau proyek yang sama. Jika bukti tetap kurang, `issues` berisi kode `facts` dan `factIssues` menunjukkan kolom serta jenis fakta yang perlu diperbaiki tanpa menyertakan teks yang ditolak.
+- Browser meminta `Accept: application/x-ndjson`. Setiap baris memuat kumpulan kartu yang sudah lolos validasi. Teks CV dikirim pada baris pertama dan baris terakhir memiliki `done: true`. Nonaktifkan buffering respons di proxy untuk endpoint ini agar kartu pertama muncul segera. Klien yang meminta JSON biasa tetap menerima satu laporan akhir. Pemeriksaan otomatis tidak menjamin seluruh informasi pribadi atau kekeliruan model terdeteksi.
+- Panel log menampilkan status, durasi, jumlah perspektif dan kode kegagalan. Catatan revisi hanya ada di halaman pengguna.
+
 ## Pengujian
 
 Siapkan MySQL lokal untuk tes. Secara bawaan tes terhubung ke `127.0.0.1:3306` sebagai `root` tanpa kata sandi. Gunakan `.env.test.local` untuk mengatur akun pengujian terpisah melalui `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_SOCKET`, dan `TEST_DB_SSL`. Akun tes perlu hak membuat dan menghapus database berawalan `periksacvtest`, membuat tabel dan relasi, serta membaca dan mengubah isinya. Nama database dibuat acak untuk tiap pengujian. Tes mengabaikan `DB_NAME` aplikasi.

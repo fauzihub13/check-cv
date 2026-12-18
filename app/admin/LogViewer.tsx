@@ -28,6 +28,10 @@ function formatSize(bytes: number | null): string | null {
 }
 
 function outcomeBadge(log: AnalysisLog): { text: string; tone: 'ok' | 'warn' | 'err' } {
+  if (log.aiStatus === 'partial') return { text: 'Sebagian tersedia', tone: 'warn' };
+  if (log.mode === 'hr_reaction' && log.status === 'error') {
+    return { text: log.aiStatus === 'aborted' ? 'Dibatalkan' : 'Tidak tersedia', tone: 'err' };
+  }
   if (log.status === 'error') return { text: 'Gagal ' + log.httpStatus, tone: 'err' };
   if (log.aiRequested && log.aiStatus !== 'success') return { text: 'Fallback AI', tone: 'warn' };
   if (log.aiRequested && log.aiStatus === 'success') return { text: 'AI berhasil', tone: 'ok' };
@@ -157,8 +161,8 @@ export default function LogViewer() {
                 <div className="log-row-top">
                   <div className="log-badges">
                     <span className={'log-badge ' + badge.tone}>{badge.text}</span>
-                    <span className="log-mode">{modeLabel}</span>
-                    <span className="log-meta">{fileLabel}</span>
+                    <span className="log-mode">{log.mode === 'hr_reaction' ? 'Reaksi HR' : modeLabel}</span>
+                    <span className="log-meta">{log.mode === 'hr_reaction' ? `${log.improvementsCount} / 3 perspektif` : fileLabel}</span>
                     {log.score !== null && (
                       <span className="log-score">
                         Skor {log.score}

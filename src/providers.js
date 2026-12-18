@@ -1,6 +1,8 @@
 import { inTransaction } from './database.js';
 import { sanitizeText } from './logs.js';
 import { decryptKey, encryptKey, providerList } from './store.js';
+import { selectSources } from './cv-sources.js';
+import { hrPrompt, hrRoles, hrSchema, validateReactions } from './hr-reaction.js';
 
 export function providerConfig(body, updating) {
   const { name, protocol, baseUrl, model, apiKey = '', priority, enabled } = body ?? {};
@@ -681,13 +683,13 @@ export async function testProviderConnection({ protocol, baseUrl, model, apiKey 
   }
 }
 
-async function callProviders(db, key, { system, content, parse, task, maxTokens = 4096, summarizeSuccess }, signal) {
+async function callProviders(db, key, { system, content, parse, task, maxTokens = 4096, summarizeSuccess, single }, signal) {
   if (!key) return { data: null, attempts: [], aiStatus: 'unavailable', provider: null };
-  const providers = await providerList(db, true);
+  const providers = single ? [single.provider] : await providerList(db, true);
   if (!providers.length) return { data: null, attempts: [], aiStatus: 'unavailable', provider: null };
   // Reasoning models need far longer than plain chat models to score a CV, so
   // the budget is generous: 120s total, at least 60s for any single attempt.
-  const deadline = Date.now() + 120_000;
+  const deadline = single?.deadline ?? Date.now() + 120_000;
   const attempts = [];
   let lastProvider = null;
 
@@ -730,13 +732,13 @@ async function callProviders(db, key, { system, content, parse, task, maxTokens 
       const headers = anthropic ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' } : { Authorization: 'Bearer ' + apiKey };
       const buildOpenAiPayload = (includeResponseFormat) => ({
         model: provider.model,
-        ...(includeResponseFormat && { response_format: { type: 'json_object' } }),
+        ...(includeResponseFormat && { response_format: single?.format ?? { type: 'json_object' } }),
         ...(subq && { reasoning_effort: 'low' }),
         messages: [{ role: 'system', content: system }, { role: 'user', content }],
       });
       const payload = anthropic
         ? { model: provider.model, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }
-        : buildOpenAiPayload(true);
+        : buildOpenAiPayload(single?.format !== null);
       let response = await fetch(provider.base_url + (anthropic ? '/messages' : '/chat/completions'), {
         method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload), redirect: 'error',
@@ -744,7 +746,8 @@ async function callProviders(db, key, { system, content, parse, task, maxTokens 
       });
       if (!response.ok) {
         const snippet = await readErrorSnippet(response);
-        if (!anthropic && response.status === 400 && /response_format|json_object/i.test(snippet || '')) {
+        if (!anthropic && response.status === 400 && /response_format|json_object|json_schema/i.test(snippet || '')) {
+          if (single) return { aiStatus: 'unsupported_format' };
           response = await fetch(provider.base_url + '/chat/completions', {
             method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify(buildOpenAiPayload(false)), redirect: 'error',
@@ -788,7 +791,8 @@ async function callProviders(db, key, { system, content, parse, task, maxTokens 
       }
       const finishReason = anthropic ? result?.stop_reason : result?.choices?.[0]?.finish_reason;
       const answer = extractAnswerText(result, anthropic);
-      const { data, error: parseError } = parse(answer);
+      const { data, error: parseError } = parse(answer, { result, finishReason, anthropic });
+      if (single) return { data, reason: parseError };
       if (data) {
         attempts.push({
           task, provider: provider.name, protocol: provider.protocol, model: provider.model,
@@ -946,4 +950,81 @@ export async function roastWithProviders(db, key, { cv, mode, job, rules }, sign
     }),
   }, signal);
   return { roast: outcome.data, attempts: outcome.attempts, aiStatus: outcome.aiStatus, provider: outcome.provider };
+}
+
+// A single provider lookup and deadline cover all parallel roles and one shared repair.
+export async function reactWithProviders(db, key, { cv, job, position, mode, previous, priorIssues, priorFactIssues }, signal, onProgress) {
+  const deadline = Date.now() + 120_000;
+  const cards = [...previous];
+  const missing = () => hrRoles.filter(role => !cards.some(card => card.role === role));
+  const roles = missing();
+  const providers = key && roles.length ? await providerList(db, true) : [];
+  const issues = { ...priorIssues };
+  const factIssues = { ...priorFactIssues };
+  const failures = new Map();
+  const today = currentDateContext().iso;
+  const requirements = job.map(item => item.text).join(' ');
+
+  function snapshot(done = false) {
+    const pending = missing();
+    let reason = null;
+    if (done && pending.length) {
+      if (!providers.length) reason = 'no_provider';
+      else if ([...failures.values()].includes('refused')) reason = 'refused';
+      else reason = failures.get(pending[0]) ?? 'timeout';
+    }
+    return {
+      reactions: hrRoles.map(role => cards.find(card => card.role === role)).filter(Boolean),
+      missing_roles: pending, reason, issues: { ...issues }, factIssues: { ...factIssues },
+      status: !pending.length ? 'complete' : cards.length ? 'partial' : 'unavailable',
+    };
+  }
+
+  async function run(requested, retry = false) {
+    if (signal.aborted || Date.now() >= deadline) return;
+    const negotiate = requested.some(role => failures.get(role) === 'unsupported_format');
+    const provider = (retry && !negotiate && providers[1]) || providers[0];
+    const strict = new URL(provider.base_url).hostname === 'api.openai.com'
+      && /^(gpt-4o(?:-mini)?(?:$|-2024-(?:08|11))|gpt-4\.1|gpt-5)/.test(provider.model);
+    const format = negotiate ? (strict ? { type: 'json_object' } : null) : strict
+      ? { type: 'json_schema', json_schema: { name: 'hr_reaction', strict: true, schema: hrSchema(requested) } }
+      : { type: 'json_object' };
+    const context = {
+      cv: selectSources(cv, requirements, requested), job, position, mode, roles: requested,
+      previous: cards, today, retry, issues, factIssues,
+    };
+    const outcome = await callProviders(db, key, {
+      ...hrPrompt(context), task: 'hr_reaction',
+      single: { provider, format, deadline: retry ? deadline : Math.min(deadline, Date.now() + 60_000) },
+      parse(answer, { result, finishReason, anthropic }) {
+        if (result?.choices?.[0]?.message?.refusal || ['refusal', 'content_filter'].includes(finishReason) ||
+            result?.content?.some?.(block => block.type === 'refusal') ||
+            /^\s*(?:maaf|sorry|i (?:cannot|can't)|saya tidak (?:bisa|dapat))/i.test(answer)) {
+          return { error: 'refused' };
+        }
+        if (!(anthropic ? ['end_turn', 'stop_sequence'] : ['stop']).includes(finishReason)) {
+          return { error: 'incomplete' };
+        }
+        return answer ? { data: answer } : { error: 'invalid_cards' };
+      },
+    }, signal);
+    if (signal.aborted) return;
+    // Validate and insert synchronously so simultaneous answers cannot repeat a question.
+    const accepted = outcome.data ? validateReactions(outcome.data, { ...context, allSources: cv }, cards, issues) : [];
+    cards.push(...accepted);
+    const reason = outcome.reason ?? outcome.attempts?.at(-1)?.status ?? outcome.aiStatus;
+    for (const role of requested) {
+      if (accepted.some(card => card.role === role)) failures.delete(role);
+      else failures.set(role, outcome.data ? 'invalid_cards' :
+        ['refused', 'incomplete', 'invalid_cards', 'timeout', 'unsupported_format'].includes(reason) ? reason : 'provider_error');
+    }
+    if (!retry && accepted.length && cards.length < hrRoles.length) onProgress?.(snapshot());
+  }
+
+  if (providers.length) {
+    await Promise.all(roles.map(role => run([role])));
+    const repair = missing().filter(role => failures.get(role) !== 'refused');
+    if (repair.length) await run(repair, true);
+  }
+  return snapshot(true);
 }

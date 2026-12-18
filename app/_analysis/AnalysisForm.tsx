@@ -7,7 +7,7 @@ import type { Mode, Report, RoastRequest } from './types';
 
 type AnalysisFormProps = {
   aiAvailable: boolean;
-  onReport: (report: Report | null, fileName?: string | null) => void;
+  onReport: (report: Report | null, file?: File, job?: string) => void;
   onTriggerRoast: (payload: RoastRequest) => void;
 };
 
@@ -67,11 +67,12 @@ export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: 
     body.set('mode', mode);
     if (matching) body.set('job', trimmedJob);
     if (usingAi) body.set('ai', 'true');
+    if (aiAvailable) body.set('hr', 'true');
     if (roastSelected) body.set('roast', 'true');
     setBusy(true);
     try {
       const result = await request<Report>('analyze', { method: 'POST', body });
-      onReport(result, file.name);
+      onReport(result, file, matching ? trimmedJob : '');
       if (roastSelected) {
         onTriggerRoast({ token: result.roastToken, file, mode, job: matching ? trimmedJob : '' });
       }
@@ -123,6 +124,12 @@ export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: 
                   clearResult();
                   setJob(event.target.value);
                 }} />
+              {aiAvailable && issue?.field === 'job' && (
+                <button type="button" className="plain-button" onClick={() => {
+                  clearResult();
+                  setMode('review');
+                }}>Pakai mode umum</button>
+              )}
             </div>
           )}
           <div className="form-options">
@@ -152,6 +159,7 @@ export default function AnalysisForm({ aiAvailable, onReport, onTriggerRoast }: 
               </span>
             </label>
           </div>
+          {aiAvailable && <p className="cv-hint">Untuk tab Reaksi HR, teks disimpan di memori server selama sesi, maksimal 15 menit tanpa aktivitas. Simulasi memerlukan izin terpisah.</p>}
           {issue && <p id="form-error" role="alert" className="error">{issue.message}</p>}
           {busy && (
             <div className="runtime-progress" aria-hidden="true">

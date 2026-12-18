@@ -11,6 +11,8 @@ import {
   highlightQuotes, mapKeywordsWithProviders, providerConfig, reviewWithProviders, roastWithProviders, saveProvider, testProviderConnection
 } from './providers.js';
 import { buildRuleRoast } from './roast.js';
+import { createSession } from './cv-session.js';
+import { mountHrReaction } from './hr-route.js';
 import {
   decryptKey, deleteProvider, encryptionKey, findProvider, hasEnabledProvider, login, providerList,
   publicProvider, revokeSession, SESSION_AGE, sessionAdmin
@@ -23,7 +25,7 @@ const production = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT || 3000);
 const hostname = process.env.HOST || '127.0.0.1';
 const parseJSON = express.json({ limit: '16kb' });
-const upload = multer({ limits: { fileSize: MAX_FILE, files: 1, fields: 4, fieldSize: 12_000, parts: 6 } });
+const upload = multer({ limits: { fileSize: MAX_FILE, files: 1, fields: 5, fieldSize: 12_000, parts: 7 } });
 const cookieOptions = { httpOnly: true, secure: production, sameSite: 'strict', path: '/' };
 const cookieName = production ? '__Host-telaah' : 'telaah';
 const limit = (max, windowMs) => rateLimit({ limit: max, windowMs, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -233,6 +235,7 @@ app.post('/api/analyze', (req, _res, next) => {
 
   res.json({
     ...rules,
+    ...(req.body.hr === 'true' && key && !res.destroyed && { hrSession: createSession(cv, job).info }),
     ...(req.body.roast === 'true' && { roastToken: reserveRoast(cv, req.file, req.analyzeMeta.extraction) }),
     ...(req.analyzeMeta.extraction.method === 'ocr' && {
       extractionNotice: 'Sebagian atau seluruh teks CV dibaca dengan OCR. Beberapa sistem ATS mungkin kesulitan membacanya. Ekspor ulang sebagai PDF dengan teks yang bisa disalin.'
@@ -257,6 +260,8 @@ app.post('/api/analyze', (req, _res, next) => {
     ...(review && { rulesScore: baseScore, aiScore: review.score })
   });
 });
+
+mountHrReaction(app, { db, key, parseJSON, upload });
 
 const roastLimit = rateLimit({
   limit: 20,
